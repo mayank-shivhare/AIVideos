@@ -1,0 +1,35 @@
+{
+  "title": "News explained",
+  "subtitle": "Replace this sample with a researched topic",
+  "accent": "#55E6C1",
+  "scenes": [
+    {
+      "kind": "bullets",
+      "label": "THE BIG PICTURE",
+      "headline": "One clear idea per scene",
+      "body": "Explain what happened, why it matters, and what remains uncertain.",
+      "items": [
+        "Use facts that are linked to reliable sources",
+        "Choose a timeline when there are no trustworthy numbers"
+      ],
+      "sourceLabel": "Sample only — replace before publishing",
+      "narration": "This is a sample scene. Replace it with a short, source-backed explanation before rendering.",
+      "durationInFrames": 178
+    },
+    {
+      "kind": "timeline",
+      "label": "WHAT HAPPENS NEXT",
+      "headline": "Close with context, not speculation",
+      "body": "State the next confirmed milestone or explain what is not yet known.",
+      "items": [
+        "Name a verified next step",
+        "Be explicit when timing or outcomes are uncertain"
+      ],
+      "sourceLabel": "Sample only — replace before publishing",
+      "narration": "End by telling viewers what to watch for next, and be transparent about what is still unknown.",
+      "durationInFrames": 179
+    }
+  ],
+  "durationInFrames": 357,
+  "voiceoverSrc": "episodes/sample/voiceover.wav"
+}

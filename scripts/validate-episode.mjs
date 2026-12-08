@@ -74,6 +74,11 @@ for (const [i, s] of (ep.scenes ?? []).entries()) {
   };
   if (s.data) checkFresh("series", s.asOf, s.data);
   for (const row of s.rows ?? []) checkFresh(`"${row.name}"`, row.asOf, row.data);
+  // Unfilled template placeholders must never reach a render.
+  const placeholderRe = /YYYY-MM-DD|^Publisher\b|Wikimedia Commons search|^(Date|Year): |^Side [AB]: |^Step (one|two|three): |^(Impact|Outcome) (one|two)$/i;
+  const texts = [s.sourceLabel, s.headline, s.unit, s.photoQuery, ...(s.items ?? []).map((it) => (typeof it === "string" ? it : it?.title ?? ""))];
+  if (texts.some((t) => typeof t === "string" && placeholderRe.test(t.trim())))
+    errors.push(`${at}: still has template placeholder text (e.g. "YYYY-MM-DD", "Publisher", "Side A:"); replace it with researched content.`);
   if ((s.headline ?? "").length > 70) warns.push(`${at}: headline is long (${s.headline.length} chars); keep it under ~70.`);
   if (s.media && !(await exists(path.join(root, "public", s.media.src)))) errors.push(`${at}: missing file public/${s.media.src}.`);
 }

@@ -32,6 +32,15 @@ const template = JSON.parse(await readFile(path.join(root, "episodes", "template
 if (language) template.language = language;
 await mkdir(path.dirname(dest), { recursive: true });
 await writeFile(dest, `${JSON.stringify(template, null, 2)}\n`, "utf8");
-console.log(`Created ${path.relative(root, dest)} from the ${type} template.\n\n${template.notes ?? ""}\n`);
-console.log(`Fill in the scenes, then run: npm run make -- ${slug}   (then: npm run qa -- ${slug})`);
+const ledger = path.join(path.dirname(dest), "sources.md");
+if (!(await exists(ledger)))
+  await writeFile(
+    ledger,
+    "# Evidence ledger\n\nOne row per source actually opened and checked. Only claims listed here may appear in the episode.\n\n" +
+      "| # | Title | Publisher | Date | URL | Claims supported | Caveats |\n|---|---|---|---|---|---|---|\n| 1 |  |  |  |  |  |  |\n",
+    "utf8",
+  );
+console.log(`Created ${path.relative(root, dest)} (+ sources.md ledger) from the ${type} template.\n\n${template.notes ?? ""}\n`);
+console.log(`Next:\n  npm run research -- "<topic>" --slug ${slug}${language ? ` --lang ${language}` : ""}   (free digest: Wikipedia + GDELT news)`);
+console.log(`  fill sources.md and the scenes (placeholders fail validation), then: npm run make -- ${slug} && npm run qa -- ${slug}`);
 

@@ -12,6 +12,7 @@
     "upscale": "node scripts/upscale.mjs",
     "kaggle-wan": "node scripts/kaggle-wan.mjs",
     "qa": "node scripts/qa-episode.mjs",
+    "research": "node scripts/research.mjs",
     "doctor": "node scripts/doctor.mjs",
     "template": "node scripts/new-episode.mjs",
     "music": "node scripts/fetch-music.mjs",

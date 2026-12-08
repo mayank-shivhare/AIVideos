@@ -15,10 +15,11 @@ Turn the user's topic into a finished, review-ready vertical video. Do research,
 - Must not feel like slides: every scene needs a visual: `photoQuery` for real people/places/events (preferred for news and geopolitics), `videoQuery` for stock footage and how-to, `imagePrompt` for concepts only; set `visual` to the preferred one, and the graphic should be the animated kind that fits the data.
 
 ## Workflow
-1. **Research.** Use web search for current, reliable sources; open them, check dates and that the page supports the claim. Two independent sources for consequential claims; primary sources for official figures. If web tools are missing, ask for source links; never invent current facts.
-2. **Evidence ledger.** Write `episodes/<slug>/sources.md` (title, publisher, date, URL, claims supported, caveats).
+0. **Start.** Pick a slug (lowercase-dashes) and run `npm run template -- <type> <slug> [--language <code>]`. It creates `episodes/<slug>/episode.json` and an empty `sources.md` ledger. Ask before overwriting an existing episode. Optional once per session: `npm run doctor`.
+1. **Research.** First run the free digest: `npm run research -- "<topic>" --slug <slug> [--days 7] [--lang hi]`. It writes `episodes/<slug>/research.md` (Wikipedia background + recent GDELT news links, no LLM). Read that file instead of browsing blindly, then open only the most relevant pages (your web/fetch tools) to confirm each claim, its date, and that the page supports it. Two independent sources for consequential claims; primary sources (official statements, agencies, data publishers) for official figures. The digest is a list of leads, never evidence on its own. If web tools are missing, ask for source links; never invent current facts.
+2. **Evidence ledger.** Fill `episodes/<slug>/sources.md` (title, publisher, date, URL, claims supported, caveats). Only claims in the ledger may appear in the video.
 3. **Script.** Open with a hook in the first 2 seconds (verified consequence, sharp question, or surprising sourced fact; no clickbait). One idea per scene. End with a takeaway. Write short, spoken sentences; spell numbers and acronyms naturally in `narration`. Finance: add "not financial advice". Geopolitics/breaking: neutral wording, attribute claims, state uncertainty.
-4. **Episode JSON.** Write `episodes/<slug>/episode.json`:
+4. **Episode JSON.** Edit the template copy in `episodes/<slug>/episode.json`. Replace every placeholder: the validator fails on leftovers such as `YYYY-MM-DD`, `Publisher`, `Side A:`, `Step one:`. Delete the template's `notes` field when done. Shape:
 ```json
 {
   "title": "Short accurate headline",
@@ -70,10 +71,12 @@ Turn the user's topic into a finished, review-ready vertical video. Do research,
   - howto: same with `howto` (needs PEXELS_API_KEY / PIXABAY_API_KEY for stock video, otherwise photos/AI images)
   - facts: same with `facts`
 - Hero clips when the Spaces quota is used up: `npm run kaggle-wan -- export <episode.json>`, run `tools/kaggle-wan.ipynb` on Kaggle, then `npm run kaggle-wan -- import <episode.json> <dir>`.
+- Token budget: the scripts (`research`, `fetch-data`, `make`, `qa`) cost no LLM tokens. Spend tokens on judgement (choosing sources, writing the script), not on re-reading long logs: read only the last lines of a failed step and the `FAIL` lines of `dist/<slug>.qa.md`. For small text fixes, edit `episode.json` and rerun `make`; do not redo research.
+
 ## Failure handling
 - No research tools → ask for links. No internet for voice → Windows/macOS speech fallback, disclosed. Image service limits (HTTP 402/503) → continue with gradient backdrop, disclosed; user can rerun `npm run visuals -- <episode.json> --force` later.
 - AI video quota/queue errors → the still with parallax is used, disclosed; suggest setting `HF_TOKEN` and rerunning `npm run aivideo -- <episode.json>` later. Real-ESRGAN unavailable (no Vulkan) → originals are used, disclosed.
 - Keep files under `episodes/<slug>/`, `public/episodes/`, `dist/`. Ask before overwriting an existing episode.
-- QA FAIL: fix the cause (shorten text, re-run fetch-data, re-render, add credits), rerun 
-pm run qa; never ship a failing QA. WARN items need a short note in the hand-off.
+- QA FAIL: fix the cause (shorten text, re-run fetch-data, re-render, add credits), rerun `npm run qa -- <slug>`; never ship a failing QA. WARN items need a short note in the hand-off.
+- Research digest empty or a source unreachable (GDELT rate limit is ~1 request per 5 s): wait and rerun, try fewer/different words or a longer `--days`, or use your own web search. Never fill gaps from memory.
 - Kaggle/Spaces both unavailable: keep the parallax still and say so.

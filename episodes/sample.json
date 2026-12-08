@@ -14,7 +14,80 @@
       ],
       "sourceLabel": "Sample only — replace before publishing",
       "narration": "This is a sample scene. Replace it with a short, source-backed explanation before rendering.",
-      "durationInFrames": 178
+      "durationInFrames": 189,
+      "imageSrc": "episodes/sample/assets/scene-01.png",
+      "captionWords": [
+        {
+          "word": "This",
+          "start": 0,
+          "end": 0.4269063571428572
+        },
+        {
+          "word": "is",
+          "start": 0.4269063571428572,
+          "end": 0.8538127142857144
+        },
+        {
+          "word": "a",
+          "start": 0.8538127142857144,
+          "end": 1.2807190714285714
+        },
+        {
+          "word": "sample",
+          "start": 1.2807190714285714,
+          "end": 1.7076254285714287
+        },
+        {
+          "word": "scene.",
+          "start": 1.7076254285714287,
+          "end": 2.134531785714286
+        },
+        {
+          "word": "Replace",
+          "start": 2.134531785714286,
+          "end": 2.561438142857143
+        },
+        {
+          "word": "it",
+          "start": 2.561438142857143,
+          "end": 2.9883445
+        },
+        {
+          "word": "with",
+          "start": 2.9883445,
+          "end": 3.4152508571428575
+        },
+        {
+          "word": "a",
+          "start": 3.4152508571428575,
+          "end": 3.8421572142857148
+        },
+        {
+          "word": "short,",
+          "start": 3.8421572142857148,
+          "end": 4.269063571428572
+        },
+        {
+          "word": "source-backed",
+          "start": 4.269063571428572,
+          "end": 4.695969928571429
+        },
+        {
+          "word": "explanation",
+          "start": 4.695969928571429,
+          "end": 5.122876285714286
+        },
+        {
+          "word": "before",
+          "start": 5.122876285714286,
+          "end": 5.549782642857143
+        },
+        {
+          "word": "rendering.",
+          "start": 5.549782642857143,
+          "end": 5.976689
+        }
+      ]
     },
     {
       "kind": "timeline",
@@ -27,9 +100,97 @@
       ],
       "sourceLabel": "Sample only — replace before publishing",
       "narration": "End by telling viewers what to watch for next, and be transparent about what is still unknown.",
-      "durationInFrames": 179
+      "durationInFrames": 206,
+      "imageSrc": "episodes/sample/assets/scene-02.png",
+      "captionWords": [
+        {
+          "word": "End",
+          "start": 0,
+          "end": 0.3448765882352941
+        },
+        {
+          "word": "by",
+          "start": 0.3448765882352941,
+          "end": 0.6897531764705882
+        },
+        {
+          "word": "telling",
+          "start": 0.6897531764705882,
+          "end": 1.0346297647058824
+        },
+        {
+          "word": "viewers",
+          "start": 1.0346297647058824,
+          "end": 1.3795063529411764
+        },
+        {
+          "word": "what",
+          "start": 1.3795063529411764,
+          "end": 1.7243829411764704
+        },
+        {
+          "word": "to",
+          "start": 1.7243829411764704,
+          "end": 2.069259529411765
+        },
+        {
+          "word": "watch",
+          "start": 2.069259529411765,
+          "end": 2.414136117647059
+        },
+        {
+          "word": "for",
+          "start": 2.414136117647059,
+          "end": 2.759012705882353
+        },
+        {
+          "word": "next,",
+          "start": 2.759012705882353,
+          "end": 3.103889294117647
+        },
+        {
+          "word": "and",
+          "start": 3.103889294117647,
+          "end": 3.448765882352941
+        },
+        {
+          "word": "be",
+          "start": 3.448765882352941,
+          "end": 3.7936424705882352
+        },
+        {
+          "word": "transparent",
+          "start": 3.7936424705882352,
+          "end": 4.13851905882353
+        },
+        {
+          "word": "about",
+          "start": 4.13851905882353,
+          "end": 4.483395647058823
+        },
+        {
+          "word": "what",
+          "start": 4.483395647058823,
+          "end": 4.828272235294118
+        },
+        {
+          "word": "is",
+          "start": 4.828272235294118,
+          "end": 5.173148823529411
+        },
+        {
+          "word": "still",
+          "start": 5.173148823529411,
+          "end": 5.518025411764706
+        },
+        {
+          "word": "unknown.",
+          "start": 5.518025411764706,
+          "end": 5.862902
+        }
+      ]
     }
   ],
-  "durationInFrames": 357,
+  "durationInFrames": 395,
   "voiceoverSrc": "episodes/sample/voiceover.wav"
 }

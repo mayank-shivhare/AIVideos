@@ -1,6 +1,7 @@
 node_modules/
 dist/
 public/episodes/
+.env
 .DS_Store
 episodes/*
 !episodes/sample.json

@@ -1,7 +1,11 @@
 node_modules/
 dist/
 public/episodes/
+tools/*
+!tools/kaggle-wan.ipynb
+public/music/*.mp3
 .env
 .DS_Store
 episodes/*
 !episodes/sample.json
+!episodes/templates/

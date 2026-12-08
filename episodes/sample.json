@@ -1,196 +1,421 @@
 {
-  "title": "News explained",
-  "subtitle": "Replace this sample with a researched topic",
-  "accent": "#55E6C1",
+  "title": "Water facts",
+  "subtitle": "Layout sample: where Earth's water is",
+  "accent": "#C084FC",
+  "contentType": "facts",
+  "targetSeconds": 30,
   "scenes": [
     {
-      "kind": "bullets",
-      "label": "THE BIG PICTURE",
-      "headline": "One clear idea per scene",
-      "body": "Explain what happened, why it matters, and what remains uncertain.",
-      "items": [
-        "Use facts that are linked to reliable sources",
-        "Choose a timeline when there are no trustworthy numbers"
-      ],
-      "sourceLabel": "Sample only — replace before publishing",
-      "narration": "This is a sample scene. Replace it with a short, source-backed explanation before rendering.",
-      "durationInFrames": 189,
-      "imageSrc": "episodes/sample/assets/scene-01.png",
+      "kind": "stat",
+      "label": "Surface",
+      "headline": "Earth is a water world",
+      "value": "71%",
+      "unit": "of Earth's surface is covered by water",
+      "sourceLabel": "USGS Water Science School",
+      "narration": "Earth is a water world. About seventy one percent of its surface is covered by water.",
+      "imagePrompt": "Earth seen from space, deep blue oceans, swirling white clouds, glowing atmosphere",
+      "durationInFrames": 181,
       "captionWords": [
         {
-          "word": "This",
+          "word": "Earth",
           "start": 0,
-          "end": 0.4269063571428572
+          "end": 0.53
         },
         {
           "word": "is",
-          "start": 0.4269063571428572,
-          "end": 0.8538127142857144
+          "start": 0.53,
+          "end": 0.744
         },
         {
           "word": "a",
-          "start": 0.8538127142857144,
-          "end": 1.2807190714285714
+          "start": 0.744,
+          "end": 0.853
         },
         {
-          "word": "sample",
-          "start": 1.2807190714285714,
-          "end": 1.7076254285714287
+          "word": "water",
+          "start": 0.853,
+          "end": 1.245
         },
         {
-          "word": "scene.",
-          "start": 1.7076254285714287,
-          "end": 2.134531785714286
+          "word": "world.",
+          "start": 1.245,
+          "end": 1.438
         },
         {
-          "word": "Replace",
-          "start": 2.134531785714286,
-          "end": 2.561438142857143
+          "word": "About",
+          "start": 1.438,
+          "end": 1.734
         },
         {
-          "word": "it",
-          "start": 2.561438142857143,
-          "end": 2.9883445
+          "word": "seventy",
+          "start": 1.734,
+          "end": 2.699
         },
         {
-          "word": "with",
-          "start": 2.9883445,
-          "end": 3.4152508571428575
+          "word": "one",
+          "start": 2.699,
+          "end": 3.522
         },
         {
-          "word": "a",
-          "start": 3.4152508571428575,
-          "end": 3.8421572142857148
+          "word": "percent",
+          "start": 3.522,
+          "end": 3.821
         },
         {
-          "word": "short,",
-          "start": 3.8421572142857148,
-          "end": 4.269063571428572
+          "word": "of",
+          "start": 3.821,
+          "end": 3.901
         },
         {
-          "word": "source-backed",
-          "start": 4.269063571428572,
-          "end": 4.695969928571429
+          "word": "its",
+          "start": 3.901,
+          "end": 4.021
         },
         {
-          "word": "explanation",
-          "start": 4.695969928571429,
-          "end": 5.122876285714286
+          "word": "surface",
+          "start": 4.021,
+          "end": 4.528
         },
         {
-          "word": "before",
-          "start": 5.122876285714286,
-          "end": 5.549782642857143
+          "word": "is",
+          "start": 4.528,
+          "end": 4.578
         },
         {
-          "word": "rendering.",
-          "start": 5.549782642857143,
-          "end": 5.976689
-        }
-      ]
-    },
-    {
-      "kind": "timeline",
-      "label": "WHAT HAPPENS NEXT",
-      "headline": "Close with context, not speculation",
-      "body": "State the next confirmed milestone or explain what is not yet known.",
-      "items": [
-        "Name a verified next step",
-        "Be explicit when timing or outcomes are uncertain"
-      ],
-      "sourceLabel": "Sample only — replace before publishing",
-      "narration": "End by telling viewers what to watch for next, and be transparent about what is still unknown.",
-      "durationInFrames": 206,
-      "imageSrc": "episodes/sample/assets/scene-02.png",
-      "captionWords": [
-        {
-          "word": "End",
-          "start": 0,
-          "end": 0.3448765882352941
+          "word": "covered",
+          "start": 4.578,
+          "end": 4.963
         },
         {
           "word": "by",
-          "start": 0.3448765882352941,
-          "end": 0.6897531764705882
+          "start": 4.963,
+          "end": 5.141
         },
         {
-          "word": "telling",
-          "start": 0.6897531764705882,
-          "end": 1.0346297647058824
+          "word": "water.",
+          "start": 5.141,
+          "end": 5.6
+        }
+      ],
+      "photoQuery": "Blue Marble Earth from space",
+      "visual": "photo",
+      "media": {
+        "type": "image",
+        "src": "episodes/sample/assets/scene-01.jpg",
+        "credit": "Photo: NASA images by Reto Stöckli, based on data from NASA and NOAA. Instrument: Terra - MODIS / Wikimedia Commons, Public domain - https://commons.wikimedia.org/wiki/File:Blue_Marble_Western_Hemisphere.jpg",
+        "depthSrc": "episodes/sample/assets/scene-01.depth.png"
+      }
+    },
+    {
+      "kind": "chart",
+      "label": "Where it is",
+      "headline": "Almost all of it is salty",
+      "chartData": [
+        {
+          "label": "Oceans",
+          "value": 97
         },
         {
-          "word": "viewers",
-          "start": 1.0346297647058824,
-          "end": 1.3795063529411764
+          "label": "Ice and groundwater",
+          "value": 2.7
         },
         {
-          "word": "what",
-          "start": 1.3795063529411764,
-          "end": 1.7243829411764704
+          "label": "Lakes and rivers",
+          "value": 0.3
+        }
+      ],
+      "sourceLabel": "USGS, approximate % of Earth's water",
+      "narration": "But roughly ninety seven percent of that water is in the salty oceans, leaving very little as fresh water.",
+      "imagePrompt": "Aerial view of deep blue ocean waves, dramatic light, cinematic",
+      "durationInFrames": 210,
+      "captionWords": [
+        {
+          "word": "But",
+          "start": 0,
+          "end": 0.423
         },
         {
-          "word": "to",
-          "start": 1.7243829411764704,
-          "end": 2.069259529411765
+          "word": "roughly",
+          "start": 0.423,
+          "end": 0.74
         },
         {
-          "word": "watch",
-          "start": 2.069259529411765,
-          "end": 2.414136117647059
+          "word": "ninety",
+          "start": 0.74,
+          "end": 1.981
         },
         {
-          "word": "for",
-          "start": 2.414136117647059,
-          "end": 2.759012705882353
+          "word": "seven",
+          "start": 1.981,
+          "end": 2.206
         },
         {
-          "word": "next,",
-          "start": 2.759012705882353,
-          "end": 3.103889294117647
+          "word": "percent",
+          "start": 2.206,
+          "end": 2.528
         },
         {
-          "word": "and",
-          "start": 3.103889294117647,
-          "end": 3.448765882352941
+          "word": "of",
+          "start": 2.528,
+          "end": 2.767
         },
         {
-          "word": "be",
-          "start": 3.448765882352941,
-          "end": 3.7936424705882352
+          "word": "that",
+          "start": 2.767,
+          "end": 3.076
         },
         {
-          "word": "transparent",
-          "start": 3.7936424705882352,
-          "end": 4.13851905882353
-        },
-        {
-          "word": "about",
-          "start": 4.13851905882353,
-          "end": 4.483395647058823
-        },
-        {
-          "word": "what",
-          "start": 4.483395647058823,
-          "end": 4.828272235294118
+          "word": "water",
+          "start": 3.076,
+          "end": 3.312
         },
         {
           "word": "is",
-          "start": 4.828272235294118,
-          "end": 5.173148823529411
+          "start": 3.312,
+          "end": 3.416
         },
         {
-          "word": "still",
-          "start": 5.173148823529411,
-          "end": 5.518025411764706
+          "word": "in",
+          "start": 3.416,
+          "end": 3.52
         },
         {
-          "word": "unknown.",
-          "start": 5.518025411764706,
-          "end": 5.862902
+          "word": "the",
+          "start": 3.52,
+          "end": 3.748
+        },
+        {
+          "word": "salty",
+          "start": 3.748,
+          "end": 4.667
+        },
+        {
+          "word": "oceans,",
+          "start": 4.667,
+          "end": 4.737
+        },
+        {
+          "word": "leaving",
+          "start": 4.737,
+          "end": 5.204
+        },
+        {
+          "word": "very",
+          "start": 5.204,
+          "end": 5.356
+        },
+        {
+          "word": "little",
+          "start": 5.356,
+          "end": 5.791
+        },
+        {
+          "word": "as",
+          "start": 5.791,
+          "end": 5.869
+        },
+        {
+          "word": "fresh",
+          "start": 5.869,
+          "end": 6.12
+        },
+        {
+          "word": "water.",
+          "start": 6.12,
+          "end": 6.66
+        }
+      ],
+      "visual": "aivideo",
+      "media": {
+        "type": "video",
+        "src": "episodes/sample/assets/scene-02.ai.up.mp4",
+        "aiGenerated": true,
+        "seconds": 5.06,
+        "width": 1080,
+        "height": 1920,
+        "stillSrc": "episodes/sample/assets/scene-02.jpg",
+        "stillAiGenerated": true,
+        "stillCredit": "AI image: FLUX.1-schnell (Apache 2.0) via Hugging Face Space black-forest-labs/FLUX.1-schnell. Prompt: Aerial view of deep blue ocean waves, dramatic light, cinematic, cinematic editorial photograph, dramatic lighting, rich color, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
+        "credit": "AI video: Wan 2.2 image-to-video (Apache 2.0) via Hugging Face Space zerogpu-aoti/wan2-2-fp8da-aoti-faster, animated from the scene still. Prompt: Ocean waves rolling and breaking, sunlight glittering on the water, slow aerial drift forward. Smooth slow cinematic camera push-in, natural subtle motion, stable, realistic physics, no text.",
+        "originalSrc": "episodes/sample/assets/scene-02.ai.mp4",
+        "upscaled": true
+      },
+      "motionPrompt": "Ocean waves rolling and breaking, sunlight glittering on the water, slow aerial drift forward"
+    },
+    {
+      "kind": "bullets",
+      "label": "Why it matters",
+      "headline": "Fresh water is precious",
+      "items": [
+        "Most fresh water is frozen or underground",
+        "Rivers and lakes hold a tiny share"
+      ],
+      "sourceLabel": "USGS Water Science School",
+      "narration": "Most fresh water is locked in ice or underground, so every river and lake matters.",
+      "imagePrompt": "Clear mountain stream flowing over rocks, golden morning light, cinematic",
+      "durationInFrames": 178,
+      "captionWords": [
+        {
+          "word": "Most",
+          "start": 0,
+          "end": 0.66
+        },
+        {
+          "word": "fresh",
+          "start": 0.66,
+          "end": 0.94
+        },
+        {
+          "word": "water",
+          "start": 0.94,
+          "end": 1.18
+        },
+        {
+          "word": "is",
+          "start": 1.18,
+          "end": 1.46
+        },
+        {
+          "word": "locked",
+          "start": 1.46,
+          "end": 1.72
+        },
+        {
+          "word": "in",
+          "start": 1.72,
+          "end": 2
+        },
+        {
+          "word": "ice",
+          "start": 2,
+          "end": 2.36
+        },
+        {
+          "word": "or",
+          "start": 2.36,
+          "end": 2.68
+        },
+        {
+          "word": "underground,",
+          "start": 2.68,
+          "end": 3.16
+        },
+        {
+          "word": "so",
+          "start": 3.16,
+          "end": 3.84
+        },
+        {
+          "word": "every",
+          "start": 3.84,
+          "end": 4.14
+        },
+        {
+          "word": "river",
+          "start": 4.14,
+          "end": 4.42
+        },
+        {
+          "word": "and",
+          "start": 4.42,
+          "end": 4.6
+        },
+        {
+          "word": "lake",
+          "start": 4.6,
+          "end": 4.8
+        },
+        {
+          "word": "matters.",
+          "start": 4.8,
+          "end": 5.4
+        }
+      ],
+      "photoQuery": "mountain stream waterfall",
+      "visual": "photo",
+      "media": {
+        "type": "image",
+        "src": "episodes/sample/assets/scene-03.jpg",
+        "credit": "Photo: William Hart / Wikimedia Commons, CC0 - https://commons.wikimedia.org/wiki/File:William_Hart,_Mountain_Landscape,_Stream_and_Waterfall,_1860,_NGA_57002.jpg",
+        "depthSrc": "episodes/sample/assets/scene-03.depth.png"
+      }
+    },
+    {
+      "kind": "map",
+      "label": "Lakes",
+      "headline": "Canada has the most lakes",
+      "map": {
+        "focus": [
+          "Canada"
+        ],
+        "points": [
+          {
+            "name": "Great Bear Lake",
+            "lon": -121,
+            "lat": 66.1
+          },
+          {
+            "name": "Great Slave Lake",
+            "lon": -114,
+            "lat": 61.5
+          }
+        ]
+      },
+      "sourceLabel": "Natural Resources Canada",
+      "narration": "Canada alone has more lakes than any other country.",
+      "visual": "none",
+      "durationInFrames": 120,
+      "captionWords": [
+        {
+          "word": "Canada",
+          "start": 0.1,
+          "end": 0.72
+        },
+        {
+          "word": "alone",
+          "start": 0.72,
+          "end": 1.18
+        },
+        {
+          "word": "has",
+          "start": 1.18,
+          "end": 1.6
+        },
+        {
+          "word": "more",
+          "start": 1.6,
+          "end": 1.8
+        },
+        {
+          "word": "lakes",
+          "start": 1.8,
+          "end": 2.04
+        },
+        {
+          "word": "than",
+          "start": 2.04,
+          "end": 2.24
+        },
+        {
+          "word": "any",
+          "start": 2.24,
+          "end": 2.4
+        },
+        {
+          "word": "other",
+          "start": 2.4,
+          "end": 2.64
+        },
+        {
+          "word": "country.",
+          "start": 2.64,
+          "end": 3.475
         }
       ]
     }
   ],
-  "durationInFrames": 395,
-  "voiceoverSrc": "episodes/sample/voiceover.wav"
+  "durationInFrames": 689,
+  "voiceoverSrc": "episodes/sample/voiceover.wav",
+  "mixSrc": "episodes/sample/mix.wav",
+  "musicCredit": "\"Electronic Minute No 258 - Ambient music with Phonogene.wav\" by gis_sweden, CC0 1.0 (freesound) - https://freesound.org/people/gis_sweden/sounds/465555"
 }

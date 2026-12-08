@@ -1,0 +1,62 @@
+{
+    "title":  "How to do the task in three steps",
+    "subtitle":  "A quick, practical guide",
+    "accent":  "#FFB020",
+    "contentType":  "howto",
+    "targetSeconds":  45,
+    "language":  "en",
+    "visualStyle":  "bright clean lifestyle photograph, natural light, practical, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
+    "notes":  "Pacing: 30-60 s, 4-5 scenes of 7-10 s. Order: problem hook -\u003e numbered steps (3-4) -\u003e common mistake -\u003e result. Prefer videoQuery (Pexels/Pixabay portrait stock). Keep each step to one short imperative sentence.",
+    "scenes":  [
+                   {
+                       "kind":  "stat",
+                       "label":  "THE PROBLEM",
+                       "headline":  "Why this matters",
+                       "value":  "1 in 3",
+                       "unit":  "people run into this problem",
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Open with the problem and why it is worth fixing, with one sourced number.",
+                       "visual":  "video",
+                       "videoQuery":  "person at laptop",
+                       "motion":  "kenburns"
+                   },
+                   {
+                       "kind":  "bullets",
+                       "label":  "STEPS",
+                       "headline":  "Do it in three steps",
+                       "items":  [
+                                     "Step one: first action",
+                                     "Step two: second action",
+                                     "Step three: final check"
+                                 ],
+                       "sourceLabel":  "Official guide  YYYY-MM-DD",
+                       "narration":  "Here are the steps, one at a time. First, do the first action. Second, do the second. Third, check the result.",
+                       "visual":  "video",
+                       "videoQuery":  "hands typing keyboard close up"
+                   },
+                   {
+                       "kind":  "compare",
+                       "label":  "AVOID",
+                       "headline":  "Do this, not that",
+                       "items":  [
+                                     "Do: the right way",
+                                     "Do not: the common mistake"
+                                 ],
+                       "sourceLabel":  "Official guide  YYYY-MM-DD",
+                       "narration":  "The most common mistake is the second option. Do the first one instead.",
+                       "visual":  "none"
+                   },
+                   {
+                       "kind":  "bullets",
+                       "label":  "RESULT",
+                       "headline":  "What you get",
+                       "items":  [
+                                     "Outcome one",
+                                     "Outcome two"
+                                 ],
+                       "sourceLabel":  "Official guide  YYYY-MM-DD",
+                       "narration":  "That is it. You now have the result, and it takes only a minute.",
+                       "visual":  "none"
+                   }
+               ]
+}

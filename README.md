@@ -75,27 +75,14 @@ stay put, but their output goes under today's date. Permanent content (`public/m
 
 `make` also writes covers (`<slug>.thumb.png`, `<slug>.thumb-yt.png` in the episode folder) and `post.md` (`episodes/<slug>/post.md`, or `episodes/<name>.post.md` for flat files). Optional episode override: `thumbnail: { text: "3-6 word hook", sceneIndex: 0 }`. Frame 0 of the video is fully visible, so it also works as a cover. Finance posts get a "not financial advice" line; AI imagery gets a disclosure line.
 
-## Finance and data scenes
-Scene kinds `line` (animated line/area chart, last value, ▲/▼ % change badge) and `ticker` (2–6 rows: name, value, daily change, sparkline). `stat`, `chart` and `line` scenes take `"data": { "source", "symbol", "range" }`; `ticker` rows take `rows[].data`. `fetch-data` fills `chartData`, `value`, `unit`, `change`, `asOf` and `sourceLabel` ("FRED · 2026-12-08") and caches the raw responses in `episodes/<slug>/data/` (or `episodes/<name>.data/`).
+## Publishing (auto upload)
 
-| Source | `symbol` example | Key |
+`npm run publish -- <slug>` uploads the rendered MP4 + `post.json` text to every connected platform; `npm run publish:pending [-- <YYYY-MM-DD>]` does all rendered, unpublished episodes of a day (default today, good for Windows Task Scheduler); `npm run make -- <slug> --publish` publishes right after rendering. Flags: `--only youtube,instagram,facebook`, `--privacy public|unlisted|private`, `--schedule <ISO time>` (YouTube), `--dry-run`, `--force`. Results go to `<episode>/publish.json` so nothing is posted twice. Unconnected platforms are skipped. TikTok and X have no practical free upload API: paste from `post.md`.
+
+Put credentials in `AIVideos/.env` (git-ignored):
+
+| Platform | Variables | Setup |
 |---|---|---|
-| `fred` | `SP500`, `NASDAQ100`, `DGS10` | free `FRED_API_KEY` |
-| `ecb` | `USD` (EUR/USD) or `EXR/D.JPY.EUR.SP00.A` | none |
-| `coingecko` | `bitcoin` (+ `currency`) | none, rate limited |
-| `worldbank` | `US/NY.GDP.MKTP.KD.ZG` | none (annual, exempt from staleness) |
-| `stooq` | `^spx`, `eurusd` | none, but currently blocks scripts (browser check) |
-
-Ranges: `5d`, `2w`, `3m`, `1y`. Run `npm run fetch-data -- episodes/sample-finance.json` (add `--offline` to use the cache), then write the narration from the fetched numbers. `npm run make -- sample-finance` runs it automatically. Validation fails for finance data older than `maxStaleDays` (default 4; per series `data.maxStaleDays`). Failures stop with a clear error and never produce made-up numbers. Example: [episodes/sample-finance.json](episodes/sample-finance.json).
-## Kaggle batch for AI video (optional)
-When the free Hugging Face Spaces quota is used up, animate the hero stills on a free Kaggle GPU:
-1. `npm run kaggle-wan -- export episodes/<episode>.json` -> `episodes/<date>/<slug>/<slug>.wan-jobs/` (stills + `jobs.json`).
-2. Upload that folder as a Kaggle dataset, add it to a notebook that imports `tools/kaggle-wan.ipynb` (GPU T4 x2 or P100, Internet on), run all cells (Wan2.2-TI2V-5B, Apache 2.0).
-3. Download `wan-clips.zip`, unzip, then `npm run kaggle-wan -- import episodes/<episode>.json <dir>`. Clips are marked AI-generated; run `npm run upscale` afterwards if wanted.
-## Templates, languages and QA
-- **Templates:** `npm run template -- <breaking|geopolitics|finance|howto|facts> <slug> [--language hi]` creates `episodes/<slug>/episode.json` from `episodes/templates/<type>.json` (pacing notes, scene order, per-type `visualStyle`, default `motion`). Replace the placeholders with sourced content.
-- **Languages:** set `"language"` in the episode: `en` (default, Kokoro), `en-GB`, `en-IN`, `hi`, `es`, `fr`, `de`, `pt`, `ar`. Non-English narration uses Edge neural voices (e.g. `hi-IN-SwaraNeural`, `en-IN-NeerjaNeural`; needs internet) and a multilingual Whisper model (`whisper-base_timestamped`) for caption timing, with an estimated-timing fallback. The font stack falls back to Noto Sans / Noto Sans Devanagari / Nirmala UI. Override the voice with `"voice"`. Table: `scripts/lib/languages.mjs`.
-- **QA:** `npm run qa -- <slug>` writes `<slug>.qa.md` and a contact sheet `<slug>.qa-sheet.png` into `episodes/<date>/<slug>/`. It checks the validator, 1080x1920 / 30 fps / H.264 / audio, duration, loudness (-14 LUFS, peak <= -1 dBTP), black and frozen frames, text lengths, caption safe zone and credits. Exit code 1 on any failure.
-- **Doctor:** `npm run doctor` checks Node, ffmpeg, keys, model caches, music, Real-ESRGAN and internet.
-## Research digest (free, no LLM)
-`npm run research -- "<topic>" --slug <slug> [--days 7] [--lang hi] [--max 15]` writes `episodes/<slug>/research.md`: Wikipedia background (summaries + links) and recent news links from GDELT, with Bing News RSS as the fallback when GDELT is unreachable. It also creates an empty `sources.md` evidence ledger. These are leads only: open and check each source before using a claim. `npm run template` creates the same ledger, and the validator fails on leftover template placeholders (`YYYY-MM-DD`, `Publisher`, `Side A:`, `Step one:` ...).
+| YouTube Shorts | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | Google Cloud: enable YouTube Data API v3, create an OAuth client of type Desktop app, then run `npm run auth:youtube` once. Note: unaudited API projects upload as private until Google audits the project. |
+| Facebook Reels | `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_TOKEN` | Meta developer app, long-lived Page token with `pages_manage_posts`, `pages_read_engagement`, `publish_video`. |
+| Instagram Reels | `INSTAGRAM_USER_ID`, `INSTAGRAM_TOKEN` | Instagram Business/Creator account linked to a Facebook Page; token with `instagram_content_publish`. |

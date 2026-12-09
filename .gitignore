@@ -5,7 +5,9 @@ tools/*
 !tools/kaggle-wan.ipynb
 public/music/*.mp3
 .env
+.secrets/
 .DS_Store
 episodes/*
 !episodes/sample.json
 !episodes/templates/
+cred/

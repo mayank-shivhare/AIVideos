@@ -1,7 +1,9 @@
-// One command: fetch data -> validate -> visuals -> AI video -> upscale -> depth -> voiceover -> audio -> validate -> render -> thumbnails -> post.
+// One command: fetch data -> validate -> fact check -> duplicate warning -> visuals -> AI video -> upscale -> depth -> voiceover -> audio -> validate -> render -> thumbnails -> post.
 // Usage: node scripts/make-episode.mjs <slug> [--no-ai] [--no-stock] [--no-photo] [--no-aivideo] [--no-upscale] [--force]
-//        [--provider kokoro|edge|sapi|say] [--voice name] [--audio-dir dir] [--offline]
+//        [--provider kokoro|edge|sapi|say] [--voice name] [--audio-dir dir] [--offline] [--skip-factcheck] [--accept-factcheck]
 import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { episodeDir, episodeNames, outFile, relPath, resolveEpisode, root } from "./lib/media.mjs";
 
 const [slug, ...rest] = process.argv.slice(2);
@@ -35,6 +37,27 @@ const step = (title, cmd, args, { optional = false } = {}) => {
 
 step("Fetch data", "node", ["scripts/fetch-data.mjs", episode, ...rest.filter((a) => a === "--offline")]);
 step("Validate script", "node", ["scripts/validate-episode.mjs", episode]);
+
+// Fact-check gate (episodes with an evidence ledger): blocks disputed/no-coverage stories and failing ledgers.
+// Skip with --skip-factcheck (or --offline); after a human has reviewed factcheck.md, override with --accept-factcheck.
+const epDir = path.dirname(path.join(root, episode));
+if (!rest.includes("--skip-factcheck") && !rest.includes("--offline") && existsSync(path.join(epDir, "sources.md"))) {
+  console.log("\n=== Fact check ===");
+  const r = spawnSync("node", ["scripts/factcheck.mjs", "--slug", episode, "--days", "30"], { cwd: root, stdio: "inherit" });
+  if (r.status !== 0) {
+    if (rest.includes("--accept-factcheck")) console.warn("Fact check did not pass; continuing because --accept-factcheck was given.");
+    else {
+      console.error(`Fact check did not pass (see ${relPath(path.join(epDir, "factcheck.md"))}). Fix sources.md / drop the story, or rerun with --accept-factcheck after review.`);
+      process.exit(2);
+    }
+  }
+}
+// Duplicate warning (never blocks): another episode on the same story?
+{
+  const ep = JSON.parse(readFileSync(path.join(root, episode), "utf8"));
+  const r = spawnSync("node", ["scripts/check-duplicate.mjs", ep.title ?? outName, "--slug", outName], { cwd: root, encoding: "utf8" });
+  if (r.status === 2) console.warn(`\n=== Duplicate warning ===\n${r.stdout.trim()}\n`);
+}
 step("Visuals", "node", ["scripts/generate-visuals.mjs", episode, ...visualFlags]);
 if (!rest.includes("--no-aivideo") && !rest.includes("--no-ai"))
   step("AI video hero shots", "node", ["scripts/generate-aivideo.mjs", episode, ...rest.filter((a) => a === "--force")], { optional: true });
@@ -46,6 +69,15 @@ step("Validate timing", "node", ["scripts/validate-episode.mjs", episode]);
 step("Render", "npx", ["remotion", "render", "src/index.ts", "NewsExplainer", rel(".mp4"), `--props=${episode}`, "--crf=22"]);
 step("Thumbnails", "node", ["scripts/make-thumbnail.mjs", episode]);
 step("Post text", "node", ["scripts/make-post.mjs", episode]);
+// Optional auto-publish: --publish [--only youtube,instagram,facebook] [--privacy p] [--schedule iso] [--dry-run]
+if (rest.includes("--publish")) {
+  const pub = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (["--only", "--privacy", "--schedule"].includes(rest[i])) pub.push(rest[i], rest[++i]);
+    else if (rest[i] === "--dry-run") pub.push("--dry-run");
+  }
+  step("Publish", "node", ["scripts/publish.mjs", episode, ...pub], { optional: true });
+}
 console.log(`\nDone: ${rel(".mp4")}, ${rel(".thumb.png")}, ${rel(".thumb-yt.png")} (+ post text in the same folder)`);
 console.log(`Episode folder: ${relPath(episodeDir(episode))}/`);
 console.log(`Render inputs (images/audio): public/episodes/${outName}/`);

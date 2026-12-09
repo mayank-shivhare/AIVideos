@@ -68,6 +68,10 @@ for (const [i, s] of (ep.scenes ?? []).entries()) {
   if (s.visual !== undefined && !visuals.includes(s.visual)) errors.push(`${at}: visual must be one of ${visuals.join(", ")}.`);
   if (s.visual === "aivideo" && !s.imagePrompt && !(s.animatePhoto && s.photoQuery))
     errors.push(`${at}: "aivideo" needs an imagePrompt (the still to animate), or animatePhoto + photoQuery.`);
+  if ((s.person || s.photoFile) && ["ai", "aivideo"].includes(s.visual))
+    errors.push(`${at}: scenes about a real person (person/photoFile) must use a real photo, not "${s.visual}".`);
+  if (s.photoFile !== undefined && !/^File:.+\.(jpe?g|png)$/i.test(s.photoFile ?? ""))
+    errors.push(`${at}: photoFile must be a Commons file title like "File:Name.jpg".`);
   if (s.media?.stillSrc && !(await exists(path.join(root, "public", s.media.stillSrc)))) warns.push(`${at}: missing still public/${s.media.stillSrc} (thumbnail).`);
   if (!kinds.includes(s.kind)) errors.push(`${at}: kind must be one of ${kinds.join(", ")}.`);
   for (const f of ["label", "headline", "sourceLabel", "narration"]) if (!s[f]) errors.push(`${at}: missing "${f}".`);
@@ -106,6 +110,26 @@ for (const [i, s] of (ep.scenes ?? []).entries()) {
     errors.push(`${at}: still has template placeholder text (e.g. "YYYY-MM-DD", "Publisher", "Side A:"); replace it with researched content.`);
   if ((s.headline ?? "").length > 70) warns.push(`${at}: headline is long (${s.headline.length} chars); keep it under ~70.`);
   if (s.media && !(await exists(path.join(root, "public", s.media.src)))) errors.push(`${at}: missing file public/${s.media.src}.`);
+}
+
+// Research hints (research.json next to the episode): people without a photo, India topic without a language decision.
+const researchPath = path.join(path.dirname(path.resolve(input)), "research.json");
+if (await exists(researchPath)) {
+  try {
+    const research = JSON.parse(await readFile(researchPath, "utf8"));
+    const sceneText = JSON.stringify((ep.scenes ?? []).map((s) => [s.headline, s.body, s.narration]));
+    for (const p of research.people ?? []) {
+      const last = p.name.split(/\s+/).pop();
+      const mentioned = sceneText.includes(p.name) || (last.length > 3 && sceneText.includes(last)) || (p.nameHi && sceneText.includes(p.nameHi));
+      const pictured = (ep.scenes ?? []).some((s) => [s.person, s.photoQuery, s.photoFile].some((v) => v && (v.includes(last) || v === p.photoFile)));
+      if (mentioned && !pictured)
+        warns.push(`${p.name} is mentioned but no scene shows a photo; add "visual": "photo", "person": "${p.name}" to that scene.`);
+    }
+    if (research.indiaRelated && ep.language === undefined)
+      warns.push('India-related topic (research.json) but no "language" set: ask the user Hindi, English or both, then set "language".');
+  } catch {
+    // ignore a malformed research.json
+  }
 }
 
 // Length is content-driven. `targetSeconds` (default 60) is a soft guide: going over only warns.

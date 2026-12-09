@@ -77,6 +77,10 @@ export type NewsScene = {
   animatePhoto?: boolean;
   /** Search words for a real photo (Wikimedia Commons / Openverse). */
   photoQuery?: string;
+  /** Real person shown in this scene: their Wikidata portrait (free Commons licence) is used; never AI-generated. */
+  person?: string;
+  /** Exact Wikimedia Commons file for the photo, e.g. "File:Shah Rukh Khan graces the launch of the new Santro.jpg". */
+  photoFile?: string;
   /** Search words for stock footage (Pexels / Pixabay, free keys). */
   videoQuery?: string;
   /** Alias of videoQuery (older episodes). */
@@ -94,6 +98,8 @@ export type NewsEpisode = {
   contentType?: ContentType;
   /** Narration/caption language: en (default), en-GB, en-IN, hi, es, fr, de, pt, ar (see scripts/lib/languages.mjs). */
   language?: string;
+  /** Slug of the same story in the other language (set by `npm run template -- <type> <slug> --language both`). */
+  twin?: string;
   /** Style words appended to AI image prompts (default: cinematic editorial photograph...). */
   visualStyle?: string;
   /** TTS voice override (Kokoro name like af_heart, or an Edge voice like hi-IN-SwaraNeural). */

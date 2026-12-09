@@ -1,14 +1,17 @@
 // Fills in scene.media for an episode using free sources only. Per scene, sources are tried in this order
 // (the scene's `visual` preference first, then the rest):
-//   photo : Wikimedia Commons -> Openverse            (real people/places/events; needs scene.photoQuery)
+//   photo : person portrait (scene.person / scene.photoFile, Wikidata + Commons) -> Wikimedia Commons -> Openverse
+//           (real people/places/events; needs scene.person, scene.photoFile or scene.photoQuery)
 //   video : Pexels -> Pixabay stock video             (free keys PEXELS_API_KEY / PIXABAY_API_KEY; scene.videoQuery)
 //   ai    : FLUX.1-schnell on a free Hugging Face Space -> Pollinations   (scene.imagePrompt; HF_TOKEN recommended)
 //   aivideo: same as ai (the still); scripts/generate-aivideo.mjs then animates it with Wan image-to-video
 // If nothing works the renderer draws its animated gradient backdrop. Existing media is kept unless --force.
+// Scenes about a real person never fall back to AI images (no fake likenesses): photo -> video -> gradient.
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { episodeNames, probe, writeCredits } from "./lib/media.mjs";
+import { commonsFileInfo, lookupPerson } from "./lib/people.mjs";
 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -53,6 +56,24 @@ const download = async (url, file, minBytes = 5000) => {
 
 /* ----------------------------- photo sources ----------------------------- */
 
+// Exact portrait of a real person: scene.photoFile (a Commons "File:...") or scene.person (name -> Wikidata P18).
+async function personPortrait(_query, file, scene) {
+  let fileTitle = scene.photoFile;
+  let who = scene.person;
+  if (!fileTitle && who) {
+    const p = await lookupPerson(who);
+    if (!p) throw new Error(`"${who}" is not a person on Wikidata`);
+    if (!p.photoFile) throw new Error(`no Wikidata portrait for ${p.name}`);
+    fileTitle = p.photoFile;
+    who = p.name;
+  }
+  if (!fileTitle) throw new Error("no person/photoFile");
+  const info = await commonsFileInfo(fileTitle);
+  await download(info.url, file);
+  return `Photo${who ? ` of ${who}` : ""}: ${info.artist} / Wikimedia Commons, ${info.license} - ${info.page}`;
+}
+
+
 async function wikimedia(query, file) {
   const url =
     "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10" +
@@ -62,7 +83,8 @@ async function wikimedia(query, file) {
   for (const p of pages) {
     const info = p.imageinfo?.[0];
     if (!info || !["image/jpeg", "image/png"].includes(info.mime)) continue;
-    if (info.width < 1000 || info.height < 700) continue;
+    // Landscape >= 1000x700, or a portrait (people photos) >= 600x900; upscale.mjs enlarges small ones.
+    if (!((info.width >= 1000 && info.height >= 700) || (info.width >= 600 && info.height >= 900))) continue;
     const meta = info.extmetadata ?? {};
     const license = stripHtml(meta.LicenseShortName?.value);
     if (!license || /\b(nc|nd)\b/i.test(license) || /non-?commercial/i.test(license)) continue;
@@ -161,10 +183,10 @@ async function pollinations(prompt, file) {
 const sources = {
   photo: {
     enabled: () => !flags.has("--no-photo"),
-    query: (s) => s.photoQuery,
+    query: (s) => s.photoQuery || s.person || (s.photoFile ? "portrait" : undefined),
     type: "image",
     ext: "jpg",
-    tries: [wikimedia, openverse],
+    tries: [personPortrait, wikimedia, openverse],
   },
   video: {
     enabled: () => !flags.has("--no-stock"),
@@ -198,7 +220,10 @@ for (const [i, scene] of episode.scenes.entries()) {
 
   // "aivideo" scenes need a still first (generate-aivideo animates it): an AI image, or a photo when animatePhoto is set.
   const preferred = scene.visual === "aivideo" ? (scene.animatePhoto && scene.photoQuery ? "photo" : "ai") : scene.visual;
-  const order = [preferred, "photo", "video", "ai"].filter((k, idx, arr) => sources[k] && arr.indexOf(k) === idx);
+  const aboutPerson = Boolean(scene.person || scene.photoFile);
+  const order = [preferred, "photo", "video", "ai"].filter(
+    (k, idx, arr) => sources[k] && arr.indexOf(k) === idx && !(aboutPerson && k === "ai"),
+  );
   let done = false;
   for (const kind of order) {
     const src = sources[kind];
@@ -206,8 +231,9 @@ for (const [i, scene] of episode.scenes.entries()) {
     if (!src.enabled() || !q) continue;
     const rel = `episodes/${slug}/assets/scene-${num}.${src.ext}`;
     for (const attempt of src.tries) {
+      if (attempt === personPortrait && !aboutPerson) continue;
       try {
-        const credit = await attempt(q, path.join(root, "public", rel));
+        const credit = await attempt(q, path.join(root, "public", rel), scene);
         scene.media = { type: src.type, src: rel, credit, ...(src.aiGenerated ? { aiGenerated: true } : {}) };
         if (src.type === "video") {
           try {

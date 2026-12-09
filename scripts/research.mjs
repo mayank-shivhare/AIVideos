@@ -1,11 +1,18 @@
 // Free, keyless research digest for a topic (no LLM, no tokens): Wikipedia background + recent news from GDELT.
 // It only collects leads; every claim used in a video must still be checked on the source page (two sources for
 // consequential claims, primary sources for official figures).
-// Usage: node scripts/research.mjs "<topic>" [--slug <slug>] [--days 7] [--lang en] [--max 15]
-//   --slug writes episodes/<slug>/research.md (digest) and creates episodes/<slug>/sources.md (ledger skeleton) if missing.
+// It also lists real people found in the story (Wikidata humans with a free Commons portrait) and flags India-related
+// topics so the agent can ask the user: Hindi, English or both?
+// Before anything else it checks for DUPLICATES (an existing episode on the same story) and lists them.
+// Usage: node scripts/research.mjs "<topic>" [--slug <slug>] [--days 7] [--lang en] [--max 15] [--no-people]
+//   --slug writes episodes/<slug>/research.md (digest) + research.json (people, indiaRelated, news, duplicates) and
+//   creates episodes/<slug>/sources.md (ledger skeleton) if missing. Next step: npm run factcheck -- "<topic>" --slug <slug>
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { exists, root, datedSlug } from "./lib/media.mjs";
+import { commonsFileInfo, findPeople, indiaRelevance } from "./lib/people.mjs";
+import { getJson, searchNews, ymd } from "./lib/news.mjs";
+import { findDuplicates, formatDuplicates } from "./lib/duplicates.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -22,21 +29,6 @@ const slug = slugArg ? datedSlug(slugArg) : undefined;
 const days = Math.max(1, Math.min(90, Number(opt("days", 7))));
 const lang = opt("lang", "en").split("-")[0];
 const max = Math.max(1, Math.min(50, Number(opt("max", 15))));
-const UA = { "User-Agent": "AIVideos/2.0 research digest (personal video project)" };
-const gdeltLang = { en: "english", hi: "hindi", es: "spanish", fr: "french", de: "german", pt: "portuguese", ar: "arabic" }[lang];
-
-const getJson = async (url) => {
-  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`${new URL(url).host}: ${text.slice(0, 160).trim()}`);
-  }
-};
-const ymd = (d) => d.toISOString().slice(0, 10);
-const gdeltDate = (s) => (s ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : "");
 
 async function wikipedia() {
   const base = `https://${lang}.wikipedia.org`;
@@ -60,74 +52,12 @@ async function wikipedia() {
   return out;
 }
 
-async function gdelt() {
-  // GDELT DOC 2.0 API: free, no key, ~1 request per 5 s. Phrases with spaces must be quoted.
-  const words = topic.trim();
-  let q = /\s/.test(words) && !/["()]|\b(OR|AND)\b/.test(words) ? `"${words}"` : words;
-  if (gdeltLang) q += ` sourcelang:${gdeltLang}`;
-  const url =
-    `https://api.gdeltproject.org/api/v2/doc/doc?format=json&mode=ArtList&sort=DateDesc` +
-    `&maxrecords=${Math.min(75, max * 3)}&timespan=${days}d&query=${encodeURIComponent(q)}`;
-  const j = await getJson(url);
-  const seen = new Set();
-  const list = [];
-  for (const a of j.articles ?? []) {
-    const key = (a.title ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (!key || seen.has(key)) continue; // syndicated copies
-    seen.add(key);
-    list.push({ title: a.title.trim(), url: a.url, domain: a.domain, date: gdeltDate(a.seendate), country: a.sourcecountry });
-    if (list.length >= max) break;
-  }
-  return list;
-}
-
-async function bingNews() {
-  const mkt = { en: "en-US", hi: "hi-IN", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-BR", ar: "ar-SA" }[lang] ?? "en-US";
-  const url = `https://www.bing.com/news/search?format=rss&setmkt=${mkt}&q=${encodeURIComponent(topic)}`;
-  const res = await fetch(url, { headers: { ...UA, "User-Agent": "Mozilla/5.0 (AIVideos research digest)" }, signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from www.bing.com`);
-  const xml = await res.text();
-  const decode = (s = "") =>
-    s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
-  const tag = (item, name) => decode(item.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`))?.[1]);
-  const cutoff = Date.now() - days * 86400000;
-  const seen = new Set();
-  const list = [];
-  for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
-    let link = tag(item, "link");
-    try {
-      link = new URL(link).searchParams.get("url") ?? link; // unwrap Bing redirect
-    } catch {
-      // keep as is
-    }
-    const title = tag(item, "title");
-    const when = Date.parse(tag(item, "pubDate"));
-    if (!title || !link || (Number.isFinite(when) && when < cutoff)) continue;
-    const key = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    let domain = tag(item, "News:Source");
-    try {
-      domain ||= new URL(link).hostname.replace(/^www\./, "");
-    } catch {
-      // ignore
-    }
-    list.push({ title, url: link, domain, date: Number.isFinite(when) ? ymd(new Date(when)) : "" });
-    if (list.length >= max) break;
-  }
-  return list.sort((a, b) => b.date.localeCompare(a.date));
-}
-
-const [wiki, news] = await Promise.allSettled([wikipedia(), gdelt()]);
-let newsSource = "GDELT";
-let newsResult = news;
-if (news.status === "rejected" || !news.value.length) {
-  // Fallback: Bing News RSS (free, no key). Some networks block GDELT.
-  const why = news.status === "rejected" ? news.reason.message : "no results";
-  console.warn(`GDELT: ${why}; trying Bing News RSS.`);
-  newsSource = `Bing News RSS (GDELT: ${why})`;
-  newsResult = await bingNews().then((value) => ({ status: "fulfilled", value }), (reason) => ({ status: "rejected", reason }));
-}
+const [wiki, news] = await Promise.allSettled([wikipedia(), searchNews(topic, { days, max, lang })]);
+const newsSource = news.status === 'fulfilled' ? news.value.source : 'none';
+const newsResult =
+  news.status === 'fulfilled' && !news.value.error
+    ? { status: 'fulfilled', value: news.value.items }
+    : { status: 'rejected', reason: new Error(news.status === 'fulfilled' ? news.value.error : news.reason.message) };
 const lines = [
   `# Research digest: ${topic}`,
   "",
@@ -144,14 +74,84 @@ if (newsResult.status === "fulfilled" && newsResult.value.length) {
   const domains = new Set(newsResult.value.map((n) => n.domain));
   lines.push("", `${newsResult.value.length} articles from ${domains.size} outlets. Prefer primary sources (official statements, agencies, data publishers) and wire services; confirm consequential claims in two independent outlets.`);
 } else lines.push(`- none (${newsResult.status === "rejected" ? newsResult.reason.message : "no results; try fewer or different words, or a longer --days"})`);
+
+// People in the story (suggested real photos) and India relevance (suggest a Hindi version).
+const newsList = newsResult.status === "fulfilled" ? newsResult.value : [];
+const wikiList = wiki.status === "fulfilled" ? wiki.value : [];
+let people = [];
+if (!args.includes("--no-people")) {
+  people = await findPeople({
+    topic,
+    titles: newsList.map((n) => n.title),
+    wikiTitles: wikiList.map((w) => w.title),
+    lang: lang === "hi" ? "en" : lang, // name extraction works on Latin-script headlines; English Wikidata labels are the most complete
+  });
+  // Check the portrait licence now so the agent only suggests usable photos.
+  for (const p of people) {
+    if (!p.photoFile) continue;
+    try {
+      const info = await commonsFileInfo(p.photoFile);
+      p.photoLicense = info.license;
+      p.photoPage = info.page;
+    } catch (e) {
+      p.photoProblem = e.message;
+    }
+  }
+}
+const india = indiaRelevance({
+  topic,
+  texts: [...wikiList.map((w) => `${w.title} ${w.extract}`), ...newsList.map((n) => n.title)],
+  news: newsList,
+  people,
+});
+
+lines.push("", "## People in this story (suggested photos)");
+if (people.length) {
+  for (const p of people) {
+    const photo = p.photoFile
+      ? p.photoProblem
+        ? `portrait ${p.photoFile} NOT usable (${p.photoProblem}); use "photoQuery": "${p.name}"`
+        : `portrait ${p.photoFile} (${p.photoLicense}) -> scene: "visual": "photo", "person": "${p.name}"`
+      : `no Wikidata portrait; try "photoQuery": "${p.name}"`;
+    lines.push(`- **${p.name}**${p.nameHi ? ` (${p.nameHi})` : ""}: ${p.description || "person"}${p.indian ? " [Indian]" : ""} | ${p.wikipedia}`, `  ${photo}`);
+  }
+  lines.push("", "Use a real photo on the scene that names the person (never an AI image of a real person). Confirm the photo shows the right person on the contact sheet.");
+} else lines.push("- none detected");
+
+lines.push("", "## Audience and language");
+if (india.related) {
+  lines.push(
+    `- India-related: YES (${india.reasons.join("; ")}).`,
+    "- ASK THE USER before writing the script: make the reel in **Hindi**, **English**, or **both**?",
+    `  Then: \`npm run template -- <type> ${slugArg ?? "<slug>"} --language hi|en|both\` (both = <slug> in English + <slug>-hi in Hindi).`,
+  );
+} else lines.push(`- India-related: no${india.reasons.length ? ` (weak signals: ${india.reasons.join("; ")})` : ""}. Default language: English.`);
+
+// Duplicate check: have we already made a video on this story?
+const duplicates = await findDuplicates({ topic, people: people.map((p) => p.name), excludeSlug: slug });
+lines.push("", "## Duplicate check (existing episodes)", ...formatDuplicates(duplicates));
+lines.push("", "## Next: fact check", `- Run \`npm run factcheck -- "${topic}"${slugArg ? ` --slug ${slugArg}` : ""}\` before choosing this story.`);
 lines.push("");
 const digest = lines.join("\n");
 console.log(digest);
+if (duplicates.some((d) => d.level === "duplicate"))
+  console.log("\n>>> POSSIBLE DUPLICATE: a video on this story already exists. Ask the user: skip, make an update with a new angle, or make it anyway. <<<");
+if (india.related) console.log("\n>>> India-related topic: ask the user whether to make the reel in Hindi, English or both. <<<");
+if (people.length) console.log(`>>> People found: ${people.map((p) => p.name).join(", ")}. Suggest real photos for the scenes that mention them. <<<`);
 
 if (slug) {
   const dir = path.join(root, "episodes", slug);
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, "research.md"), digest, "utf8");
+  await writeFile(
+    path.join(dir, "research.json"),
+    `${JSON.stringify(
+      { topic, generated: ymd(new Date()), indiaRelated: india.related, indiaReasons: india.reasons, people, news: newsList, duplicates },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
   const ledger = path.join(dir, "sources.md");
   if (!(await exists(ledger))) {
     await writeFile(

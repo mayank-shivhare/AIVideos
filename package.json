@@ -21,7 +21,10 @@
     "make": "node scripts/make-episode.mjs",
     "thumbnail": "node scripts/make-thumbnail.mjs",
     "post": "node scripts/make-post.mjs",
+    "organize": "node scripts/organize-by-date.mjs",
+    "clean": "node scripts/clean-old.mjs",
     "render:sample": "node scripts/make-episode.mjs episodes/sample.json",
+    "brand": "remotion still src/index.ts BrandAvatar out/brand/profile-800.png && remotion still src/index.ts BrandBanner out/brand/banner-2048x1152.png && remotion still src/index.ts BrandWatermark out/brand/watermark-150.png",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

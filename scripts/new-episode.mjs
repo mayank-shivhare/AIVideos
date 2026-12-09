@@ -1,18 +1,21 @@
 // Creates a new episode from a content-type template.
-// Usage: node scripts/new-episode.mjs <breaking|geopolitics|finance|howto|facts> <slug> [--language hi|en-IN|...]
+// Usage: node scripts/new-episode.mjs <breaking|geopolitics|finance|tech|business|howto|facts> <slug> [--language hi|en-IN|...]
 // Writes episodes/<slug>/episode.json (refuses to overwrite), prints the pacing notes and the next command.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { exists, root } from "./lib/media.mjs";
+import { exists, root, datedSlug } from "./lib/media.mjs";
 import { languageInfo, languages } from "./lib/languages.mjs";
 
-const [type, slug, ...rest] = process.argv.slice(2);
-const types = ["breaking", "geopolitics", "finance", "howto", "facts"];
+const [type, rawSlug, ...rest] = process.argv.slice(2);
+// Episodes go in a folder of today's date (episodes/YYYY-MM-DD/<slug>/) so a whole day can be deleted at once.
+const slugOk = (s) => /^(\d{4}-\d{2}-\d{2}\/)?[a-z0-9][a-z0-9-]*$/i.test(s ?? "");
+const slug = rawSlug && !rawSlug.startsWith("--") && slugOk(rawSlug) ? datedSlug(rawSlug) : rawSlug;
+const types = ["breaking", "geopolitics", "finance", "tech", "business", "howto", "facts"];
 if (!types.includes(type) || !slug || slug.startsWith("--")) {
   console.error(`Usage: node scripts/new-episode.mjs <${types.join("|")}> <slug> [--language <code>]`);
   process.exit(1);
 }
-if (!/^[a-z0-9][a-z0-9-]*$/i.test(slug)) {
+if (!slugOk(rawSlug)) {
   console.error("Slug may only contain letters, digits and dashes.");
   process.exit(1);
 }

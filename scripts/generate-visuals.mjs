@@ -8,7 +8,7 @@
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { probe, writeCredits } from "./lib/media.mjs";
+import { episodeNames, probe, writeCredits } from "./lib/media.mjs";
 
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,8 +25,7 @@ const episodePath = path.resolve(input);
 const episode = JSON.parse(await readFile(episodePath, "utf8"));
 if (!Array.isArray(episode.scenes) || !episode.scenes.length) throw new Error("Episode must contain at least one scene.");
 
-const name = path.basename(episodePath, path.extname(episodePath));
-const slug = name === "episode" ? path.basename(path.dirname(episodePath)) : name;
+const { slug } = episodeNames(episodePath);
 const assetsDir = path.join(root, "public", "episodes", slug, "assets");
 await mkdir(assetsDir, { recursive: true });
 

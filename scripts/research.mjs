@@ -5,7 +5,7 @@
 //   --slug writes episodes/<slug>/research.md (digest) and creates episodes/<slug>/sources.md (ledger skeleton) if missing.
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { exists, root } from "./lib/media.mjs";
+import { exists, root, datedSlug } from "./lib/media.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -17,7 +17,8 @@ if (!topic) {
   console.error('Usage: node scripts/research.mjs "<topic>" [--slug <slug>] [--days 7] [--lang en] [--max 15]');
   process.exit(1);
 }
-const slug = opt("slug");
+const slugArg = opt("slug");
+const slug = slugArg ? datedSlug(slugArg) : undefined;
 const days = Math.max(1, Math.min(90, Number(opt("days", 7))));
 const lang = opt("lang", "en").split("-")[0];
 const max = Math.max(1, Math.min(50, Number(opt("max", 15))));

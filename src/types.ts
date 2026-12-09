@@ -14,7 +14,8 @@ export type MapSpec = {
   zoom?: number;
 };
 
-export type ContentType = "breaking" | "geopolitics" | "finance" | "howto" | "facts";
+/** geopolitics = world / global events; tech = technology and AI; business = companies, deals, earnings, economy. */
+export type ContentType = "breaking" | "geopolitics" | "finance" | "tech" | "business" | "howto" | "facts";
 
 export type SceneMedia = {
   type: "image" | "video";

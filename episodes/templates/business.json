@@ -1,0 +1,55 @@
+{
+  "title": "Business: the deal, the numbers, what it means",
+  "subtitle": "Business news in under a minute",
+  "accent": "#FF8A3D",
+  "contentType": "business",
+  "targetSeconds": 35,
+  "maxStaleDays": 4,
+  "language": "en",
+  "visualStyle": "cinematic editorial photograph of a modern city business district or office, warm orange evening light, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
+  "notes": "Pacing: 25-40 s, 4 scenes of 6-9 s. Order: headline number (deal size, earnings, layoffs) -> context chart or timeline -> what each side says -> why it matters. Use reported figures with currency and period (e.g. 'Q3 revenue, USD'). If you mention share prices, add 'Not financial advice' to the last scene.",
+  "scenes": [
+    {
+      "kind": "stat",
+      "label": "THE NUMBER",
+      "headline": "The headline figure",
+      "value": "$0",
+      "unit": "what it measures, period",
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Open with the company, what happened, and the one sourced figure behind it.",
+      "visual": "photo",
+      "photoQuery": "modern office skyline",
+      "motion": "parallax"
+    },
+    {
+      "kind": "timeline",
+      "label": "BACKGROUND",
+      "headline": "How we got here",
+      "items": ["Date: earlier event", "Date: turning point", "Date: today's news"],
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Briefly trace the steps that led to today's news.",
+      "visual": "none"
+    },
+    {
+      "kind": "compare",
+      "label": "TWO VIEWS",
+      "headline": "What each side says",
+      "items": ["Side A: the company", "Side B: critics, rivals or analysts"],
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Give the company's position and the main counter-view, each attributed.",
+      "visual": "none"
+    },
+    {
+      "kind": "bullets",
+      "label": "WHY IT MATTERS",
+      "headline": "What it means for you",
+      "items": ["Impact one", "Impact two"],
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Explain what this means for customers, workers or the wider economy, and what to watch next.",
+      "visual": "ai",
+      "imagePrompt": "abstract rising and falling business chart lines, warm orange glow on dark background, no text",
+      "motion": "kenburns"
+    }
+  ]
+}
+

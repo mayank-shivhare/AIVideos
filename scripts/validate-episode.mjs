@@ -15,7 +15,7 @@ const errors = [];
 const warns = [];
 const kinds = ["stat", "timeline", "compare", "bullets", "chart", "map", "line", "ticker"];
 const dataSources = ["stooq", "ecb", "worldbank", "fred", "coingecko"];
-const types = ["breaking", "geopolitics", "finance", "howto", "facts"];
+const types = ["breaking", "geopolitics", "finance", "tech", "business", "howto", "facts"];
 const exists = (p) => access(p).then(() => true, () => false);
 
 for (const f of ["title", "subtitle", "accent"]) if (!ep[f]) errors.push(`Missing "${f}".`);
@@ -32,6 +32,31 @@ if (ep.thumbnail !== undefined) {
     if (t.sceneIndex !== undefined && !(Number.isInteger(t.sceneIndex) && t.sceneIndex >= 0 && t.sceneIndex < (ep.scenes?.length ?? 0)))
       errors.push("thumbnail.sceneIndex must be a valid 0-based scene index.");
   }
+}
+
+// Social post copy (written by the agent, used by make-post.mjs). Optional but recommended.
+if (ep.social === undefined) warns.push('No "social" block: post.md will use auto-generated titles/captions. Add one (see agent file, step 4b).');
+else if (typeof ep.social !== "object" || ep.social === null) errors.push('"social" must be an object.');
+else {
+  const so = ep.social;
+  const str = (v) => (typeof v === "string" ? v : "");
+  const isTags = (v) => v === undefined || (Array.isArray(v) && v.every((t) => typeof t === "string"));
+  const ytTitle = str(so.youtube?.title);
+  if (so.youtube?.title !== undefined && !ytTitle.trim()) errors.push("social.youtube.title must be a non-empty string.");
+  if (ytTitle.length > 100) errors.push(`social.youtube.title is ${ytTitle.length} chars (YouTube max 100).`);
+  else if (ytTitle.length > 60) warns.push(`social.youtube.title is ${ytTitle.length} chars; keep it <= 60 so it is not cut off.`);
+  if (/[<>]/.test(ytTitle)) errors.push("social.youtube.title must not contain < or > (YouTube rejects them).");
+  if (str(so.youtube?.description).length > 4500) errors.push("social.youtube.description is over 4500 chars (5000 max incl. sources/credits).");
+  if (str(so.instagram?.caption).length > 2000) errors.push("social.instagram.caption is over 2000 chars (2200 max incl. sources/hashtags).");
+  if (str(so.tiktok?.caption).length > 2000) errors.push("social.tiktok.caption is over 2000 chars.");
+  if (str(so.x?.text).length > 250) errors.push("social.x.text is over 250 chars (280 max incl. hashtags).");
+  for (const p of ["youtube", "instagram", "tiktok", "facebook", "x"]) {
+    if (!isTags(so[p]?.hashtags)) errors.push(`social.${p}.hashtags must be an array of strings.`);
+    else if ((so[p]?.hashtags?.length ?? 0) > 15) warns.push(`social.${p}.hashtags has ${so[p].hashtags.length} tags; 3-8 focused tags work better.`);
+  }
+  if (!isTags(so.youtube?.tags)) errors.push("social.youtube.tags must be an array of strings.");
+  const allCopy = JSON.stringify(so);
+  if (/YYYY-MM-DD|\bTODO\b|\[topic\]|lorem ipsum/i.test(allCopy)) errors.push("social still has placeholder text; write the real post copy.");
 }
 
 let words = 0;

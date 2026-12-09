@@ -2,21 +2,94 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { writeFile, access } from "node:fs/promises";
+import { existsSync, mkdirSync, readdirSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const publicDir = path.join(root, "public");
+
+// Remotion only serves files under public/. To keep every file of a video (images, AI clips, voiceover, mix.wav, MP4,
+// covers, QA, post text) in ONE folder, public/episodes is a link to episodes/, so "episodes/<date>/<slug>/x" resolves
+// to the same file from both sides. Created automatically if missing (junction on Windows, symlink elsewhere).
+{
+  const link = path.join(publicDir, "episodes");
+  if (!existsSync(link)) {
+    mkdirSync(path.join(root, "episodes"), { recursive: true });
+    mkdirSync(publicDir, { recursive: true });
+    symlinkSync(path.join(root, "episodes"), link, "junction");
+  }
+}
 export const ffmpegPath = process.env.FFMPEG_PATH || require("ffmpeg-static") || "ffmpeg";
 export const ffprobePath = process.env.FFPROBE_PATH || require("ffprobe-static")?.path || "ffprobe";
 export const exists = (p) => access(p).then(() => true, () => false);
 
-/** `episodes/<slug>/episode.json` -> slug; `episodes/<name>.json` -> name. */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Today's date as YYYY-MM-DD (local time). */
+export const today = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+/** Puts a slug under today's date folder (`YYYY-MM-DD/<slug>`) unless it already has one, so a whole day can be deleted at once. */
+export const datedSlug = (slug) => {
+  if (/^\d{4}-\d{2}-\d{2}[/\\]/.test(slug)) return slug.replace(/\\/g, "/");
+  return `${today()}/${slug}`;
+};
+
+/**
+ * Names for an episode file. All generated, per-video output is date-scoped:
+ *   episodes/<slug>/ holds everything for a video: episode.json, assets/, voiceover.*, mix.wav, <base>.mp4, thumbnails, QA, post.
+ *   (public/episodes is a link to episodes/ so Remotion can load the media.)  slug = `YYYY-MM-DD/<base>`.
+ * `episodes/YYYY-MM-DD/<base>/episode.json` keeps its own date; anything else (e.g. `episodes/sample.json`,
+ * or an old undated folder) gets today's date.
+ */
 export const episodeNames = (episodePath) => {
-  const name = path.basename(episodePath, path.extname(episodePath));
-  const slug = name === "episode" ? path.basename(path.dirname(episodePath)) : name;
-  return { name, slug };
+  const abs = path.resolve(root, episodePath);
+  const name = path.basename(abs, path.extname(abs));
+  const base = name === "episode" ? path.basename(path.dirname(abs)) : name;
+  const parent = name === "episode" ? path.basename(path.dirname(path.dirname(abs))) : "";
+  const date = DATE_RE.test(parent) ? parent : today();
+  return { name, base, date, slug: `${date}/${base}` };
+};
+
+/**
+ * Folder that holds everything for one video (episode.json, post.md, credits, MP4, thumbnails, QA report):
+ * `episodes/<YYYY-MM-DD>/<base>/`. Flat inputs such as `episodes/sample.json` also write their outputs there.
+ */
+export const episodeDir = (episodePath) => {
+  const { date, base } = episodeNames(episodePath);
+  const dir = path.join(root, "episodes", date, base);
+  mkdirSync(dir, { recursive: true });
+  return dir;
+};
+
+/** Absolute path for a rendered output, e.g. outFile(ep, ".mp4") -> episodes/<date>/<base>/<base>.mp4. */
+export const outFile = (episodePath, suffix) => path.join(episodeDir(episodePath), `${episodeNames(episodePath).base}${suffix}`);
+
+/** @deprecated Old name; outputs no longer go to dist/. */
+export const distFile = outFile;
+
+/** Root-relative, forward-slash path (for logs and CLI args). */
+export const relPath = (abs) => path.relative(root, abs).split(path.sep).join("/");
+
+/**
+ * Resolves a CLI argument to an episode file (relative to root): a .json path, `YYYY-MM-DD/<slug>`, `<slug>`
+ * (newest dated folder wins, then a legacy `episodes/<slug>/`), or `episodes/<slug>.json`.
+ */
+export const resolveEpisode = (arg) => {
+  if (arg.endsWith(".json")) return arg;
+  const s = arg.replace(/\\/g, "/").replace(/^episodes\//, "").replace(/\/$/, "");
+  const folder = (p) => `episodes/${p}/episode.json`;
+  if (existsSync(path.join(root, folder(s)))) return folder(s);
+  const dates = existsSync(path.join(root, "episodes"))
+    ? readdirSync(path.join(root, "episodes")).filter((d) => DATE_RE.test(d)).sort().reverse()
+    : [];
+  for (const d of dates) if (existsSync(path.join(root, folder(`${d}/${s}`)))) return folder(`${d}/${s}`);
+  if (existsSync(path.join(root, `episodes/${s}.json`))) return `episodes/${s}.json`;
+  return folder(s);
 };
 
 export const runFfmpeg = (args) => {
@@ -59,4 +132,3 @@ export const writeCredits = async (episodePath, episode) => {
   );
   return creditsPath;
 };
-

@@ -1,24 +1,25 @@
-// Renders cover images: <out>.thumb.png (1080x1920) and <out>.thumb-yt.png (1280x720) into dist/.
-// Usage: node scripts/make-thumbnail.mjs <episode.json> [outName]
+// Renders cover images: <name>.thumb.png (1080x1920) and <name>.thumb-yt.png (1280x720) into the episode folder.
+// Usage: node scripts/make-thumbnail.mjs <episode.json> [outBase]
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { outFile, relPath, root } from "./lib/media.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [episode, outArg] = process.argv.slice(2);
 if (!episode) {
-  console.error("Usage: node scripts/make-thumbnail.mjs <episode.json> [outName]");
+  console.error("Usage: node scripts/make-thumbnail.mjs <episode.json> [outBase]");
   process.exit(1);
 }
-const outName = outArg ?? path.basename(episode, ".json");
-mkdirSync(path.join(root, "dist"), { recursive: true });
+// Default output: episodes/<YYYY-MM-DD>/<name>/<name>.thumb*.png. Optional outBase = root-relative path without suffix.
+const target = (suffix) => (outArg ? path.resolve(root, `${outArg}${suffix}`) : outFile(episode, suffix));
 
 const targets = [
-  ["Thumbnail", `dist/${outName}.thumb.png`],
-  ["ThumbnailYT", `dist/${outName}.thumb-yt.png`],
+  ["Thumbnail", target(".thumb.png")],
+  ["ThumbnailYT", target(".thumb-yt.png")],
 ];
-for (const [comp, out] of targets) {
+for (const [comp, abs] of targets) {
+  mkdirSync(path.dirname(abs), { recursive: true });
+  const out = relPath(abs);
   const r = spawnSync("npx", ["remotion", "still", "src/index.ts", comp, out, `--props=${episode}`], {
     cwd: root,
     stdio: "inherit",

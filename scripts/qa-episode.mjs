@@ -1,4 +1,4 @@
-// Automated QA of a rendered episode. Writes dist/<name>.qa.md and dist/<name>.qa-sheet.png (contact sheet). Exit code 1 on failures.
+// Automated QA of a rendered episode. Writes <name>.qa.md and <name>.qa-sheet.png (contact sheet) into the episode folder. Exit code 1 on failures.
 // Usage: node scripts/qa-episode.mjs <slug | episodes/x.json>
 // Checks: validator, ffprobe (size/fps/codec/audio/duration), loudness (-14 LUFS, <= -1 dBTP), black/frozen frames,
 //         text length (overflow heuristic), caption safe zone (read from src/video.tsx), credits, contact sheet.
@@ -6,18 +6,14 @@ import { spawnSync } from "node:child_process";
 import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { episodeNames, exists, ffmpegPath, ffprobePath, root } from "./lib/media.mjs";
+import { episodeNames, exists, ffmpegPath, ffprobePath, outFile, relPath, resolveEpisode, root } from "./lib/media.mjs";
 
 const arg = process.argv[2];
 if (!arg || arg.startsWith("--")) {
   console.error("Usage: node scripts/qa-episode.mjs <slug | episodes/x.json>");
   process.exit(1);
 }
-const episodeRel = arg.endsWith(".json")
-  ? arg
-  : (await exists(path.join(root, `episodes/${arg}/episode.json`)))
-    ? `episodes/${arg}/episode.json`
-    : `episodes/${arg}.json`;
+const episodeRel = resolveEpisode(arg);
 const episodePath = path.resolve(root, episodeRel);
 if (!(await exists(episodePath))) {
   console.error(`Episode not found: ${episodeRel}`);
@@ -25,8 +21,10 @@ if (!(await exists(episodePath))) {
 }
 const episode = JSON.parse(await readFile(episodePath, "utf8"));
 const { name, slug } = episodeNames(episodePath);
-const outName = arg.endsWith(".json") ? name : arg;
-const video = path.join(root, "dist", `${outName}.mp4`);
+const outName = slug;
+const video = outFile(episodePath, ".mp4"); // episodes/<YYYY-MM-DD>/<name>/<name>.*
+const sheetPath = outFile(episodePath, ".qa-sheet.png");
+const reportPath = outFile(episodePath, ".qa.md");
 
 const results = []; // { level: "pass" | "warn" | "fail", text }
 const pass = (text) => results.push({ level: "pass", text });
@@ -119,7 +117,7 @@ const spawn = (cmd, args) => spawnSync(cmd, args, { encoding: "utf8", maxBuffer:
 
 // 5. Video checks ------------------------------------------------------------
 if (!(await exists(video))) {
-  fail(`Rendered video not found: dist/${outName}.mp4 (run "npm run make -- ${outName}" first).`);
+  fail(`Rendered video not found: ${relPath(video)} (run "npm run make -- ${outName}" first).`);
 } else {
   const pr = spawn(ffprobePath, ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt:format=duration", "-of", "json", video]);
   let duration = 0;
@@ -206,11 +204,11 @@ if (!(await exists(video))) {
         }
         const cols = Math.min(frames.length, 6);
         const rows = Math.ceil(frames.length / cols);
-        const sheet = path.join(root, "dist", `${outName}.qa-sheet.png`);
+        const sheet = sheetPath;
         await mkdir(path.dirname(sheet), { recursive: true });
         const r = spawn(ffmpegPath, ["-y", "-loglevel", "error", "-i", path.join(tmp, "f%02d.png"), "-vf", `tile=${cols}x${rows}:padding=8:color=black`, "-frames:v", "1", sheet]);
         if (r.status !== 0) throw new Error(r.stderr);
-        pass(`Contact sheet: dist/${outName}.qa-sheet.png (review it by eye)`);
+        pass(`Contact sheet: ${relPath(sheet)} (review it by eye)`);
       } finally {
         await rm(tmp, { recursive: true, force: true });
       }
@@ -234,9 +232,8 @@ const md = [
   "Human review still needed: parallax artefacts, wipe timing, globe framing, music taste, factual accuracy.",
   "",
 ].join("\n");
-await mkdir(path.join(root, "dist"), { recursive: true });
-await writeFile(path.join(root, "dist", `${outName}.qa.md`), md, "utf8");
+await writeFile(reportPath, md, "utf8");
 results.filter((r) => r.level !== "pass").forEach((r) => console.log(`${icon[r.level]}: ${r.text}`));
-console.log(`QA ${verdict}: ${count("fail")} failed, ${count("warn")} warnings, ${count("pass")} passed -> dist/${outName}.qa.md`);
+console.log(`QA ${verdict}: ${count("fail")} failed, ${count("warn")} warnings, ${count("pass")} passed -> ${relPath(reportPath)}`);
 process.exit(count("fail") ? 1 : 0);
 

@@ -1,10 +1,10 @@
 // Batch Wan generation on a free Kaggle GPU (alternative to the HF Spaces when their ZeroGPU quota is used up).
-//   export: node scripts/kaggle-wan.mjs export <episode.json>        -> dist/<slug>.wan-jobs/ (jobs.json + stills)
+//   export: node scripts/kaggle-wan.mjs export <episode.json>        -> episodes/<date>/<name>/<name>.wan-jobs/ (jobs.json + stills)
 //   import: node scripts/kaggle-wan.mjs import <episode.json> <dir>  -> reads scene-NN.mp4 clips made by tools/kaggle-wan.ipynb
 // See tools/kaggle-wan.ipynb (first cell) for the Kaggle steps. Clips are marked aiGenerated and shown as "AI VIDEO".
 import { readFile, writeFile, mkdir, copyFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { episodeNames, exists, probe, publicDir, root, writeCredits } from "./lib/media.mjs";
+import { episodeNames, exists, outFile, probe, publicDir, root, writeCredits } from "./lib/media.mjs";
 
 const [mode, input, dirArg] = process.argv.slice(2);
 if (!["export", "import"].includes(mode) || !input || (mode === "import" && !dirArg)) {
@@ -22,7 +22,7 @@ if (mode === "export") {
     console.log('No scenes with visual "aivideo".');
     process.exit(0);
   }
-  const out = path.join(root, "dist", `${slug}.wan-jobs`);
+  const out = outFile(episodePath, ".wan-jobs");
   await mkdir(out, { recursive: true });
   const jobs = [];
   for (const { scene, i } of heroes) {

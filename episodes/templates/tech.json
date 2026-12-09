@@ -1,0 +1,54 @@
+{
+  "title": "Tech & AI: what was announced and why it matters",
+  "subtitle": "Tech and AI news in under a minute",
+  "accent": "#00D1FF",
+  "contentType": "tech",
+  "targetSeconds": 35,
+  "language": "en",
+  "visualStyle": "futuristic abstract technology, glowing circuit lines and soft light, deep navy and cyan tones, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
+  "notes": "Pacing: 25-40 s, 4 scenes of 6-9 s. Order: the announcement (stat hook) -> what it does / how it compares -> who is affected -> what to watch. Attribute every claim (company statement vs independent reporting); say 'the company says' for unverified performance claims. No product logos or real people in AI images.",
+  "scenes": [
+    {
+      "kind": "stat",
+      "label": "WHAT'S NEW",
+      "headline": "The announcement",
+      "value": "0",
+      "unit": "what the number measures",
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Open with what was announced, by whom, and the one sourced number that makes it news.",
+      "visual": "ai",
+      "imagePrompt": "glowing abstract microchip on a dark navy background, cyan light, no text",
+      "motion": "parallax"
+    },
+    {
+      "kind": "compare",
+      "label": "HOW IT COMPARES",
+      "headline": "Before and after",
+      "items": ["Side A: previous version or rival", "Side B: the new release"],
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Compare it with what came before, and say who made each claim.",
+      "visual": "none"
+    },
+    {
+      "kind": "bullets",
+      "label": "WHO IT AFFECTS",
+      "headline": "What changes for people",
+      "items": ["Impact one", "Impact two"],
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "Explain who this affects: users, workers, companies or regulators.",
+      "visual": "ai",
+      "imagePrompt": "abstract network of glowing nodes and lines, deep blue and violet, no text",
+      "motion": "kenburns"
+    },
+    {
+      "kind": "bullets",
+      "label": "WHAT'S NEXT",
+      "headline": "What to watch",
+      "items": ["Outcome one", "Outcome two"],
+      "sourceLabel": "Publisher YYYY-MM-DD",
+      "narration": "End with the open questions and the next date or milestone to watch.",
+      "visual": "none"
+    }
+  ]
+}
+

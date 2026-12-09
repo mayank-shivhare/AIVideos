@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { exists, probe, publicDir, runFfmpeg } from "./lib/media.mjs";
 
-const TYPES = ["breaking", "geopolitics", "finance", "howto", "facts"];
+const TYPES = ["breaking", "geopolitics", "finance", "tech", "business", "howto", "facts"];
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const perIdx = args.indexOf("--per-type");
@@ -28,6 +28,8 @@ const QUERIES = {
   breaking: ["news background music", "tension music", "dramatic beat", "suspense background"],
   geopolitics: ["documentary music", "cinematic background", "dark ambient music", "thriller documentary"],
   finance: ["corporate music", "electronic background music", "technology background", "lofi background"],
+  tech: ["technology background music", "electronic ambient", "futuristic music", "synth background"],
+  business: ["corporate background music", "motivational corporate", "business presentation music", "light electronic background"],
   howto: ["upbeat background music", "lofi", "acoustic background music", "happy ukulele"],
   facts: ["ambient music", "inspiring music", "documentary background", "piano ambient"],
 };

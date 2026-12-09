@@ -14,7 +14,7 @@ Full-bleed footage or imagery (slow zoom) under a dark grade, big animated headl
 ## Quick start
 ```sh
 npm install
-npm run render:sample          # renders dist/sample.mp4
+npm run render:sample          # renders episodes/<today>/sample/sample.mp4
 npm run studio                 # live preview in the browser
 ```
 With Copilot: choose **News Infographic Producer** and give it a topic, e.g. *"Daily finance recap, 30 seconds"*.
@@ -22,7 +22,7 @@ With Copilot: choose **News Infographic Producer** and give it a topic, e.g. *"D
 Manual flow for `episodes/<slug>/episode.json` (format: [episodes/sample.json](episodes/sample.json)):
 ```sh
 npm run make -- <slug>         # data → validate → visuals → AI video → upscale → depth → voiceover → audio → validate → render → thumbnails → post text
-npm run thumbnail -- <episode.json> [name]   # dist/<name>.thumb.png (1080x1920) + .thumb-yt.png (1280x720)
+npm run thumbnail -- <episode.json> [name]   # episodes/<date>/<slug>/<slug>.thumb.png (1080x1920) + .thumb-yt.png (1280x720)
 npm run post -- <episode.json>            # post.md: YouTube/Instagram text, hashtags, attributions
 ```
 Options: `--no-ai`, `--no-stock`, `--no-photo`, `--no-aivideo`, `--no-upscale`, `--force` (re-fetch visuals), `--provider kokoro|edge|sapi|say`, `--voice <name>`, `--audio-dir <dir>` (your own clips `01.wav`, `02.wav`, …).
@@ -58,7 +58,14 @@ Put a royalty-free file in `public/music/` and add `"music": { "src": "music/tra
 - `make` runs both automatically; skip with `--no-aivideo` / `--no-upscale`. Individually: `npm run aivideo|upscale -- <episode.json>`.
 
 ## Files
-Episodes live in `episodes/` (git-ignored except the sample), media and audio in `public/episodes/`, videos in `dist/`. Nothing is published automatically; review the MP4, `sources.md` and `credits.md`, then post manually.
+Episodes live in `episodes/` (git-ignored except the sample), everything for one video (images, clips, voiceover, mix, MP4, covers, QA, post text) in its own folder `episodes/<date>/<slug>/`. `public/episodes` is an auto-created link to `episodes/` so Remotion can load the media. Nothing is published automatically; review the MP4, `sources.md` and `credits.md`, then post manually.
+
+**Date folders.** Everything generated for a video goes into a folder named after its date (YYYY-MM-DD):
+`episodes/<date>/<slug>/` (episode.json, research/sources/credits/post .md, `<slug>.mp4`, `<slug>.thumb*.png`, `<slug>.qa.md`, `<slug>.qa-sheet.png`, `assets/`, `voiceover.wav`, `mix.wav`). `npm run template` creates
+the episode under today's date; commands accept `<slug>` (newest date wins) or `<date>/<slug>`. Flat episodes such as `episodes/sample.json`
+stay put, but their output goes under today's date. Permanent content (`public/music`, `public/sfx`, `episodes/templates`) is not dated.
+- `npm run clean -- --days 7` lists date folders older than 7 days in legacy `dist/`; add `--yes` to delete, `--episodes` to include `episodes/`.
+- `npm run organize` moves old undated content into date folders and legacy `dist/<date>/<slug>.*` outputs into `episodes/<date>/<slug>/` (safe to re-run).
 
 ## Notes
 - Edge voices use an unofficial Microsoft endpoint: free, but without guarantees. For a fully offline voice, see the future upgrades in PLAN.md.
@@ -66,7 +73,7 @@ Episodes live in `episodes/` (git-ignored except the sample), media and audio in
 
 ## Publishing kit
 
-`make` also writes covers (`dist/<slug>.thumb.png`, `dist/<slug>.thumb-yt.png`) and `post.md` (`episodes/<slug>/post.md`, or `episodes/<name>.post.md` for flat files). Optional episode override: `thumbnail: { text: "3-6 word hook", sceneIndex: 0 }`. Frame 0 of the video is fully visible, so it also works as a cover. Finance posts get a "not financial advice" line; AI imagery gets a disclosure line.
+`make` also writes covers (`<slug>.thumb.png`, `<slug>.thumb-yt.png` in the episode folder) and `post.md` (`episodes/<slug>/post.md`, or `episodes/<name>.post.md` for flat files). Optional episode override: `thumbnail: { text: "3-6 word hook", sceneIndex: 0 }`. Frame 0 of the video is fully visible, so it also works as a cover. Finance posts get a "not financial advice" line; AI imagery gets a disclosure line.
 
 ## Finance and data scenes
 Scene kinds `line` (animated line/area chart, last value, ▲/▼ % change badge) and `ticker` (2–6 rows: name, value, daily change, sparkline). `stat`, `chart` and `line` scenes take `"data": { "source", "symbol", "range" }`; `ticker` rows take `rows[].data`. `fetch-data` fills `chartData`, `value`, `unit`, `change`, `asOf` and `sourceLabel` ("FRED · 2026-12-08") and caches the raw responses in `episodes/<slug>/data/` (or `episodes/<name>.data/`).
@@ -82,13 +89,13 @@ Scene kinds `line` (animated line/area chart, last value, ▲/▼ % change badge
 Ranges: `5d`, `2w`, `3m`, `1y`. Run `npm run fetch-data -- episodes/sample-finance.json` (add `--offline` to use the cache), then write the narration from the fetched numbers. `npm run make -- sample-finance` runs it automatically. Validation fails for finance data older than `maxStaleDays` (default 4; per series `data.maxStaleDays`). Failures stop with a clear error and never produce made-up numbers. Example: [episodes/sample-finance.json](episodes/sample-finance.json).
 ## Kaggle batch for AI video (optional)
 When the free Hugging Face Spaces quota is used up, animate the hero stills on a free Kaggle GPU:
-1. `npm run kaggle-wan -- export episodes/<episode>.json` -> `dist/<slug>.wan-jobs/` (stills + `jobs.json`).
+1. `npm run kaggle-wan -- export episodes/<episode>.json` -> `episodes/<date>/<slug>/<slug>.wan-jobs/` (stills + `jobs.json`).
 2. Upload that folder as a Kaggle dataset, add it to a notebook that imports `tools/kaggle-wan.ipynb` (GPU T4 x2 or P100, Internet on), run all cells (Wan2.2-TI2V-5B, Apache 2.0).
 3. Download `wan-clips.zip`, unzip, then `npm run kaggle-wan -- import episodes/<episode>.json <dir>`. Clips are marked AI-generated; run `npm run upscale` afterwards if wanted.
 ## Templates, languages and QA
 - **Templates:** `npm run template -- <breaking|geopolitics|finance|howto|facts> <slug> [--language hi]` creates `episodes/<slug>/episode.json` from `episodes/templates/<type>.json` (pacing notes, scene order, per-type `visualStyle`, default `motion`). Replace the placeholders with sourced content.
 - **Languages:** set `"language"` in the episode: `en` (default, Kokoro), `en-GB`, `en-IN`, `hi`, `es`, `fr`, `de`, `pt`, `ar`. Non-English narration uses Edge neural voices (e.g. `hi-IN-SwaraNeural`, `en-IN-NeerjaNeural`; needs internet) and a multilingual Whisper model (`whisper-base_timestamped`) for caption timing, with an estimated-timing fallback. The font stack falls back to Noto Sans / Noto Sans Devanagari / Nirmala UI. Override the voice with `"voice"`. Table: `scripts/lib/languages.mjs`.
-- **QA:** `npm run qa -- <slug>` writes `dist/<slug>.qa.md` and a contact sheet `dist/<slug>.qa-sheet.png`. It checks the validator, 1080x1920 / 30 fps / H.264 / audio, duration, loudness (-14 LUFS, peak <= -1 dBTP), black and frozen frames, text lengths, caption safe zone and credits. Exit code 1 on any failure.
+- **QA:** `npm run qa -- <slug>` writes `<slug>.qa.md` and a contact sheet `<slug>.qa-sheet.png` into `episodes/<date>/<slug>/`. It checks the validator, 1080x1920 / 30 fps / H.264 / audio, duration, loudness (-14 LUFS, peak <= -1 dBTP), black and frozen frames, text lengths, caption safe zone and credits. Exit code 1 on any failure.
 - **Doctor:** `npm run doctor` checks Node, ffmpeg, keys, model caches, music, Real-ESRGAN and internet.
 ## Research digest (free, no LLM)
 `npm run research -- "<topic>" --slug <slug> [--days 7] [--lang hi] [--max 15]` writes `episodes/<slug>/research.md`: Wikipedia background (summaries + links) and recent news links from GDELT, with Bing News RSS as the fallback when GDELT is unreachable. It also creates an empty `sources.md` evidence ledger. These are leads only: open and check each source before using a claim. `npm run template` creates the same ledger, and the validator fails on leftover template placeholders (`YYYY-MM-DD`, `Publisher`, `Side A:`, `Step one:` ...).

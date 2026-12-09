@@ -10,6 +10,8 @@ export const themes: Record<ContentType, Theme> = {
   breaking: { accent: "#FF4D4D", accent2: "#FFB020", tag: "BREAKING" },
   geopolitics: { accent: "#4DA3FF", accent2: "#A78BFA", tag: "WORLD" },
   finance: { accent: "#2EE59D", accent2: "#F5D547", tag: "MARKETS" },
+  tech: { accent: "#00D1FF", accent2: "#7C5CFF", tag: "TECH & AI" },
+  business: { accent: "#FF8A3D", accent2: "#FFD166", tag: "BUSINESS" },
   howto: { accent: "#FFB020", accent2: "#FF6B9A", tag: "HOW TO" },
   facts: { accent: "#C084FC", accent2: "#22D3EE", tag: "DID YOU KNOW" },
 };

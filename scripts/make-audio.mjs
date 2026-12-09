@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { readFile, writeFile, readdir, access, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeCredits } from "./lib/media.mjs";
+import { episodeNames, writeCredits } from "./lib/media.mjs";
 
 const require = createRequire(import.meta.url);
 const ffmpeg = process.env.FFMPEG_PATH || require("ffmpeg-static") || "ffmpeg";
@@ -28,8 +28,7 @@ const exists = (p) => access(p).then(() => true, () => false);
 
 const episodePath = path.resolve(input);
 const episode = JSON.parse(await readFile(episodePath, "utf8"));
-const name = path.basename(episodePath, path.extname(episodePath));
-const slug = name === "episode" ? path.basename(path.dirname(episodePath)) : name;
+const { slug } = episodeNames(episodePath);
 if (!episode.voiceoverSrc) throw new Error("Run prepare-voiceover first (no voiceoverSrc).");
 const fps = 30;
 const publicDir = path.join(root, "public");
@@ -63,6 +62,8 @@ const chords = {
   breaking: [73.42, 110, 174.61, 220],
   geopolitics: [73.42, 110, 146.83, 174.61],
   finance: [110, 130.81, 164.81, 196],
+  tech: [92.5, 138.59, 185, 277.18],
+  business: [87.31, 130.81, 174.61, 220],
   howto: [130.81, 164.81, 196, 246.94],
   facts: [98, 123.47, 146.83, 185],
 };
@@ -82,7 +83,7 @@ if (episode.music !== false) {
     const matching = files.filter((f) => f.toLowerCase().startsWith(episode.contentType ?? ""));
     const pool = matching.length ? matching : files;
     // Stable pick per episode, so different episodes get different tracks but re-renders keep theirs.
-    const hash = [...slug].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const hash = [...episodeNames(episodePath).base].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
     const pick = pool.length ? pool[hash % pool.length] : undefined;
     if (pick) {
       music = path.join(dir, pick);

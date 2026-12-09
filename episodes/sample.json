@@ -101,9 +101,9 @@
       "visual": "photo",
       "media": {
         "type": "image",
-        "src": "episodes/sample/assets/scene-01.jpg",
+        "src": "episodes/2026-12-08/sample/assets/scene-01.jpg",
         "credit": "Photo: NASA images by Reto Stöckli, based on data from NASA and NOAA. Instrument: Terra - MODIS / Wikimedia Commons, Public domain - https://commons.wikimedia.org/wiki/File:Blue_Marble_Western_Hemisphere.jpg",
-        "depthSrc": "episodes/sample/assets/scene-01.depth.png"
+        "depthSrc": "episodes/2026-12-08/sample/assets/scene-01.depth.png"
       }
     },
     {
@@ -228,16 +228,16 @@
       "visual": "aivideo",
       "media": {
         "type": "video",
-        "src": "episodes/sample/assets/scene-02.ai.up.mp4",
+        "src": "episodes/2026-12-08/sample/assets/scene-02.ai.up.mp4",
         "aiGenerated": true,
         "seconds": 5.06,
         "width": 1080,
         "height": 1920,
-        "stillSrc": "episodes/sample/assets/scene-02.jpg",
+        "stillSrc": "episodes/2026-12-08/sample/assets/scene-02.jpg",
         "stillAiGenerated": true,
         "stillCredit": "AI image: FLUX.1-schnell (Apache 2.0) via Hugging Face Space black-forest-labs/FLUX.1-schnell. Prompt: Aerial view of deep blue ocean waves, dramatic light, cinematic, cinematic editorial photograph, dramatic lighting, rich color, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
         "credit": "AI video: Wan 2.2 image-to-video (Apache 2.0) via Hugging Face Space zerogpu-aoti/wan2-2-fp8da-aoti-faster, animated from the scene still. Prompt: Ocean waves rolling and breaking, sunlight glittering on the water, slow aerial drift forward. Smooth slow cinematic camera push-in, natural subtle motion, stable, realistic physics, no text.",
-        "originalSrc": "episodes/sample/assets/scene-02.ai.mp4",
+        "originalSrc": "episodes/2026-12-08/sample/assets/scene-02.ai.mp4",
         "upscaled": true
       },
       "motionPrompt": "Ocean waves rolling and breaking, sunlight glittering on the water, slow aerial drift forward"
@@ -335,9 +335,9 @@
       "visual": "photo",
       "media": {
         "type": "image",
-        "src": "episodes/sample/assets/scene-03.jpg",
+        "src": "episodes/2026-12-08/sample/assets/scene-03.jpg",
         "credit": "Photo: William Hart / Wikimedia Commons, CC0 - https://commons.wikimedia.org/wiki/File:William_Hart,_Mountain_Landscape,_Stream_and_Waterfall,_1860,_NGA_57002.jpg",
-        "depthSrc": "episodes/sample/assets/scene-03.depth.png"
+        "depthSrc": "episodes/2026-12-08/sample/assets/scene-03.depth.png"
       }
     },
     {
@@ -415,7 +415,7 @@
     }
   ],
   "durationInFrames": 689,
-  "voiceoverSrc": "episodes/sample/voiceover.wav",
-  "mixSrc": "episodes/sample/mix.wav",
+  "voiceoverSrc": "episodes/2026-12-08/sample/voiceover.wav",
+  "mixSrc": "episodes/2026-12-08/sample/mix.wav",
   "musicCredit": "\"Electronic Minute No 258 - Ambient music with Phonogene.wav\" by gis_sweden, CC0 1.0 (freesound) - https://freesound.org/people/gis_sweden/sounds/465555"
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { DEFAULT_SCENE_FRAMES, NewsExplainer } from "./video";
 import { Thumbnail } from "./thumbnail";
+import { BrandAvatar, BrandBanner, BrandWatermark } from "./brand";
 import type { NewsEpisode } from "./types";
 
 const defaultEpisode: NewsEpisode = {
@@ -57,6 +58,9 @@ export const RemotionRoot: React.FC = () => (
       height={720}
       defaultProps={defaultEpisode}
     />
+    <Composition id="BrandAvatar" component={BrandAvatar} durationInFrames={1} fps={30} width={800} height={800} />
+    <Composition id="BrandBanner" component={BrandBanner} durationInFrames={1} fps={30} width={2048} height={1152} />
+    <Composition id="BrandWatermark" component={BrandWatermark} durationInFrames={1} fps={30} width={150} height={150} />
   </>
 );
 

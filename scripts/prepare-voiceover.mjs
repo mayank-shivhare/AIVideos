@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { alignWords } from "./align-words.mjs";
 import { languageInfo, languages } from "./lib/languages.mjs";
+import { episodeNames } from "./lib/media.mjs";
 
 const require = createRequire(import.meta.url);
 const ffmpegPath = process.env.FFMPEG_PATH || require("ffmpeg-static") || "ffmpeg";
@@ -59,8 +60,7 @@ if (!Array.isArray(episode.scenes) || episode.scenes.length === 0) {
 const narration = episode.scenes.map((scene) => (typeof scene.narration === "string" ? scene.narration.trim() : ""));
 if (narration.some((text) => !text)) throw new Error("Every scene must have non-empty narration.");
 
-const episodeName = path.basename(episodePath, path.extname(episodePath));
-const slug = episodeName === "episode" ? path.basename(path.dirname(episodePath)) : episodeName;
+const { slug } = episodeNames(episodePath);
 const publicDir = path.join(root, "public", "episodes", slug);
 await mkdir(publicDir, { recursive: true });
 

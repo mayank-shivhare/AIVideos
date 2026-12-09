@@ -183,7 +183,18 @@ Start prompt: "Read PLAN.md. Do Phase 6 (QA, languages, templates)."
 - Offline fallback image generator (FastSD CPU / OpenVINO) for when hosted services are down.
 - Real word-boundary timings from the TTS engine instead of Whisper (Edge only).
 - Live headline/RSS ingestion to suggest daily topics (free RSS + GDELT).
-- Upload automation (YouTube Data API is free but needs OAuth; Instagram needs a Business account). Out of scope: a human reviews and posts.
+- **Upload automation (Phase 7 candidate, TODO):** publish to YouTube Shorts, Instagram Reels and TikTok. Currently a human reviews and posts.
+  - Cost: official APIs are free (no per-call fees); only limits and app reviews apply.
+  - **YouTube:** Data API v3, OAuth desktop client (`client_secret.json`), scope `youtube.upload`, store refresh token. Quota 10,000 units/day, upload about 1,600 units, so about 6 uploads/day. Unaudited projects upload as private only; the audit is free. Shorts = vertical, short, `#Shorts` in title/description.
+  - **Instagram:** Graph API, Business/Creator account linked to a Facebook Page, Meta app with `instagram_content_publish` (needs App Review for production). Needs a PUBLIC HTTPS video URL (free hosting: Cloudflare R2 free tier, GitHub release, or `cloudflared` tunnel). Flow: create REELS container, poll status, `media_publish`. Long-lived token refresh about every 60 days. Limit about 50 posts/day.
+  - **TikTok:** Content Posting API, scopes `video.publish` / `video.upload`, OAuth with refresh token, chunked `FILE_UPLOAD`. Unaudited apps can only post private (SELF_ONLY); audit is free but approval is not guaranteed. Must disclose AI-generated/branded content.
+  - Needed for app reviews: privacy-policy and terms pages (free GitHub Pages).
+  - Planned scripts: `scripts/upload-youtube.mjs`, `upload-instagram.mjs`, `upload-tiktok.mjs`, and `scripts/publish.mjs` orchestrator (runs `validate` + `qa` first, `--platform`, `--dry-run`, approval gate, retries, writes `episodes/<id>/published.json`). Tokens in gitignored `.env` / `tokens/`.
+  - Metadata mapping: title/caption/hashtags from `post.md`, attribution from `credits.md`, thumbnail; format check 9:16, H.264/AAC, 1080x1920, size/length limits.
+  - Scheduling: Task Scheduler/cron or GitHub Actions (free minutes).
+  - Alternatives: aggregators (Ayrshare, Upload-Post, Buffer) are easier but mostly paid; browser automation is fragile and against ToS (avoid).
+  - Suggested order: YouTube first, then Instagram, then TikTok (after audit). Open decisions: direct APIs vs aggregator, hosting for Instagram, auto vs approval, which developer accounts already exist.
+
 - Revideo (MIT) migration only if Remotion licensing ever becomes a problem (it is free for individuals).
 
 ---

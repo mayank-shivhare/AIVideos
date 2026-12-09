@@ -1,0 +1,94 @@
+{
+    "title":  "Markets today",
+    "subtitle":  "Daily closing figures",
+    "accent":  "#2EE59D",
+    "contentType":  "finance",
+    "targetSeconds":  35,
+    "maxStaleDays":  4,
+    "language":  "en",
+    "visualStyle":  "abstract glowing financial chart lines on a dark blue background, cinematic, vertical 9:16 composition, no text, no logos, no watermark",
+    "notes":  "Pacing: 25-40 s, 4 scenes of 6-9 s. Order: headline line chart -\u003e ticker board -\u003e second series -\u003e limits and disclaimer. Run npm run fetch-data first and write narration to match the fetched numbers. This template uses keyless sources (ECB, CoinGecko); add fred scenes if FRED_API_KEY is set. Always end with not financial advice.",
+    "scenes":  [
+                   {
+                       "kind":  "line",
+                       "label":  "Currencies",
+                       "headline":  "Euro against the dollar",
+                       "data":  {
+                                    "source":  "ecb",
+                                    "symbol":  "USD",
+                                    "range":  "1m",
+                                    "unit":  "USD per EUR"
+                                },
+                       "sourceLabel":  "ECB",
+                       "narration":  "Here is the euro against the dollar over the past month, based on the European Central Bank daily reference rate.",
+                       "imagePrompt":  "abstract glowing financial chart lines on dark blue, no text",
+                       "visual":  "ai"
+                   },
+                   {
+                       "kind":  "ticker",
+                       "label":  "Markets",
+                       "headline":  "Market board",
+                       "rows":  [
+                                    {
+                                        "name":  "EUR/USD",
+                                        "data":  {
+                                                     "source":  "ecb",
+                                                     "symbol":  "USD"
+                                                 }
+                                    },
+                                    {
+                                        "name":  "EUR/GBP",
+                                        "data":  {
+                                                     "source":  "ecb",
+                                                     "symbol":  "GBP"
+                                                 }
+                                    },
+                                    {
+                                        "name":  "Bitcoin",
+                                        "data":  {
+                                                     "source":  "coingecko",
+                                                     "symbol":  "bitcoin",
+                                                     "unit":  "$"
+                                                 }
+                                    },
+                                    {
+                                        "name":  "Ethereum",
+                                        "data":  {
+                                                     "source":  "coingecko",
+                                                     "symbol":  "ethereum",
+                                                     "unit":  "$"
+                                                 }
+                                    }
+                                ],
+                       "sourceLabel":  "ECB, CoinGecko",
+                       "narration":  "Across the board, the arrows show each market latest daily change, with a small chart for the past month.",
+                       "visual":  "none"
+                   },
+                   {
+                       "kind":  "line",
+                       "label":  "Crypto",
+                       "headline":  "Bitcoin, past month",
+                       "data":  {
+                                    "source":  "coingecko",
+                                    "symbol":  "bitcoin",
+                                    "range":  "1m",
+                                    "unit":  "$"
+                                },
+                       "sourceLabel":  "CoinGecko",
+                       "narration":  "And bitcoin over the past month, in US dollars.",
+                       "visual":  "none"
+                   },
+                   {
+                       "kind":  "bullets",
+                       "label":  "Before you go",
+                       "headline":  "Know the limits of this data",
+                       "items":  [
+                                     "Daily figures, not live prices",
+                                     "Not financial advice"
+                                 ],
+                       "sourceLabel":  "Data as of the latest market close",
+                       "narration":  "These are daily figures, not live prices, and this is not financial advice.",
+                       "visual":  "none"
+                   }
+               ]
+}

@@ -1,0 +1,85 @@
+{
+    "title":  "Topic: what is happening and why it matters",
+    "subtitle":  "Context in under a minute",
+    "accent":  "#4DA3FF",
+    "contentType":  "geopolitics",
+    "targetSeconds":  45,
+    "language":  "en",
+    "visualStyle":  "cinematic editorial photograph, muted blue tones, dramatic light, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
+    "notes":  "Pacing: 35-55 s, 4-5 scenes of 7-10 s. Order: map hook -\u003e key numbers -\u003e timeline -\u003e two sides compared -\u003e why it matters. Country names must match Natural Earth (e.g. United States of America). Points and arrows only for sourced places.",
+    "scenes":  [
+                   {
+                       "kind":  "map",
+                       "label":  "WHERE",
+                       "headline":  "Where this is happening",
+                       "map":  {
+                                   "focus":  [
+                                                 "France"
+                                             ],
+                                   "points":  [
+                                                  {
+                                                      "lon":  2.35,
+                                                      "name":  "Paris",
+                                                      "lat":  48.86
+                                                  }
+                                              ]
+                               },
+                       "sourceLabel":  "Natural Earth; Publisher  YYYY-MM-DD",
+                       "narration":  "Start by showing where this is happening and who is involved.",
+                       "visual":  "none"
+                   },
+                   {
+                       "kind":  "stat",
+                       "label":  "THE NUMBER",
+                       "headline":  "The figure that frames the story",
+                       "value":  "0",
+                       "unit":  "what it measures",
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Give the one sourced figure that frames the story.",
+                       "visual":  "photo",
+                       "photoQuery":  "relevant landmark or institution",
+                       "motion":  "parallax"
+                   },
+                   {
+                       "kind":  "timeline",
+                       "label":  "BACKGROUND",
+                       "headline":  "How we got here",
+                       "items":  [
+                                     "Year: origin",
+                                     "Year: turning point",
+                                     "Year: latest"
+                                 ],
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Briefly trace how the situation developed.",
+                       "visual":  "photo",
+                       "photoQuery":  "historical archive photo of the region",
+                       "motion":  "kenburns"
+                   },
+                   {
+                       "kind":  "compare",
+                       "label":  "POSITIONS",
+                       "headline":  "What each side says",
+                       "items":  [
+                                     "Side A: stated position",
+                                     "Side B: stated position"
+                                 ],
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "State each side position neutrally and attribute it.",
+                       "visual":  "none"
+                   },
+                   {
+                       "kind":  "bullets",
+                       "label":  "WHY IT MATTERS",
+                       "headline":  "What changes for people",
+                       "items":  [
+                                     "Impact one",
+                                     "Impact two"
+                                 ],
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Explain why this matters and what to watch next.",
+                       "visual":  "ai",
+                       "imagePrompt":  "abstract world map glow, deep blue, no text",
+                       "motion":  "parallax"
+                   }
+               ]
+}

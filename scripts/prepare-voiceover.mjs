@@ -1,25 +1,52 @@
+// Builds the narration track and scene timings for an episode.
+// Providers (first available wins unless --provider is given):
+//   --audio-dir <dir>  pre-made clips 01.wav, 02.wav ... (e.g. Kokoro from Hugging Face)
+//   kokoro             Kokoro-82M, open source (Apache 2.0), runs offline on CPU. Default: voice af_heart
+//   edge               Microsoft Edge neural voices via msedge-tts (free, no key, needs internet)
+//   sapi               Windows built-in speech
+//   say                macOS built-in speech
 import { spawnSync } from "node:child_process";
-import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { readFile, writeFile, mkdir, mkdtemp, rm, readdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { alignWords } from "./align-words.mjs";
+import { languageInfo, languages } from "./lib/languages.mjs";
+import { episodeNames } from "./lib/media.mjs";
+
+const require = createRequire(import.meta.url);
+const ffmpegPath = process.env.FFMPEG_PATH || require("ffmpeg-static") || "ffmpeg";
+const ffprobePath = process.env.FFPROBE_PATH || require("ffprobe-static").path || "ffprobe";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const usage =
+  "Usage: node scripts/prepare-voiceover.mjs <episode.json> [--audio-dir <dir>] [--provider kokoro|edge|sapi|say] [--voice <name>]";
 const input = process.argv[2];
-const args = process.argv.slice(3);
-if (args.length !== 0 && (args.length !== 2 || args[0] !== "--audio-dir")) {
-  throw new Error("Usage: node scripts/prepare-voiceover.mjs <episode.json> [--audio-dir <directory>]");
-}
-const audioDir = args.length ? path.resolve(args[1]) : undefined;
-const fps = 30;
-
-if (!input) {
-  console.error("Usage: node scripts/prepare-voiceover.mjs <episode.json> [--audio-dir <directory>]");
+if (!input || input.startsWith("--")) {
+  console.error(usage);
   process.exit(1);
 }
 
-function run(command, args, capture = false) {
-  const result = spawnSync(command, args, capture ? { encoding: "utf8" } : { stdio: "inherit" });
+let audioDir;
+let provider;
+let voice;
+let noAlign = false;
+const args = process.argv.slice(3);
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "--audio-dir" && args[i + 1]) audioDir = path.resolve(args[++i]);
+  else if (args[i] === "--provider" && args[i + 1]) provider = args[++i];
+  else if (args[i] === "--voice" && args[i + 1]) voice = args[++i];
+  else if (args[i] === "--no-align") noAlign = true;
+  else throw new Error(`Unknown argument: ${args[i]}\n${usage}`);
+}
+
+const fps = 30;
+const TAIL_FRAMES = 6; // short gap between scenes
+const END_FRAMES = 15; // short hold at the end
+
+function run(command, cmdArgs, capture = false) {
+  const result = spawnSync(command, cmdArgs, capture ? { encoding: "utf8" } : { stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} exited with status ${result.status}`);
   return result.stdout;
@@ -30,73 +57,182 @@ const episode = JSON.parse(await readFile(episodePath, "utf8"));
 if (!Array.isArray(episode.scenes) || episode.scenes.length === 0) {
   throw new Error("Episode must contain at least one scene.");
 }
+const narration = episode.scenes.map((scene) => (typeof scene.narration === "string" ? scene.narration.trim() : ""));
+if (narration.some((text) => !text)) throw new Error("Every scene must have non-empty narration.");
 
-const narration = episode.scenes.map((scene) =>
-  typeof scene.narration === "string" ? scene.narration.trim() : "",
-);
-if (narration.some((text) => !text)) {
-  throw new Error("Every scene must have non-empty narration.");
-}
-
-if (!audioDir && process.platform !== "darwin") {
-  throw new Error("Local voiceover generation currently requires macOS and the built-in `say` command.");
-}
-
-const episodeName = path.basename(episodePath, path.extname(episodePath));
-const slug =
-  episodeName === "episode" ? path.basename(path.dirname(episodePath)) : episodeName;
+const { slug } = episodeNames(episodePath);
 const publicDir = path.join(root, "public", "episodes", slug);
 await mkdir(publicDir, { recursive: true });
 
+voice = voice || episode.voice;
+const language = episode.language ?? "en";
+const lang = languageInfo(language);
+if (!lang) throw new Error(`Unsupported language "${language}". Use one of: ${Object.keys(languages).join(", ")}.`);
+if (language !== "en") console.log(`Language: ${lang.name}`);
+
+// A voice name only applies to the provider it belongs to (Kokoro names look like "af_heart").
+const isKokoroVoice = (v) => /^[a-z]{2}_[a-z]+$/.test(v ?? "");
+const voiceFor = (name) => {
+  if (name === "kokoro") return isKokoroVoice(voice) ? voice : "af_heart";
+  if (name === "edge") return voice && !isKokoroVoice(voice) ? voice : lang.edge;
+  return voice && !isKokoroVoice(voice) ? voice : undefined;
+};
+
+let kokoro;
+async function synthKokoro(text, outBase, tempDir) {
+  if (!kokoro) {
+    const { KokoroTTS } = await import("kokoro-js");
+    console.log("Loading Kokoro model (first run downloads ~90 MB)...");
+    kokoro = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "cpu" });
+  }
+  const audio = await kokoro.generate(text, { voice: voiceFor("kokoro") });
+  const wavPath = path.join(tempDir, `${outBase}.wav`);
+  await audio.save(wavPath);
+  return wavPath;
+}
+
+async function synthEdge(text, outBase, tempDir) {
+  const { MsEdgeTTS, OUTPUT_FORMAT } = await import("msedge-tts");
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voiceFor("edge"), OUTPUT_FORMAT.WEBM_24KHZ_16BIT_MONO_OPUS);
+  const dir = path.join(tempDir, outBase);
+  await mkdir(dir, { recursive: true });
+  const { audioFilePath } = await tts.toFile(dir, text);
+  tts.close?.();
+  // Streamed WebM has no duration header; decode to WAV so it can be measured.
+  const wavPath = path.join(dir, "audio.wav");
+  run(ffmpegPath, ["-y", "-loglevel", "error", "-i", audioFilePath, "-ar", "24000", "-ac", "1", wavPath]);
+  return wavPath;
+}
+
+async function synthSapi(text, outBase, tempDir) {
+  const textPath = path.join(tempDir, `${outBase}.txt`);
+  const wavPath = path.join(tempDir, `${outBase}.wav`);
+  await writeFile(textPath, text, "utf8");
+  const v = voiceFor("sapi");
+  const voiceLine = v ? `$s.SelectVoice('${v.replace(/'/g, "''")}');` : "";
+  const script =
+    `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ${voiceLine}` +
+    `$s.SetOutputToWaveFile('${wavPath}'); $s.Speak((Get-Content -Raw -Encoding UTF8 '${textPath}')); $s.Dispose();`;
+  run("powershell.exe", ["-NoProfile", "-Command", script]);
+  return wavPath;
+}
+
+async function synthSay(text, outBase, tempDir) {
+  const textPath = path.join(tempDir, `${outBase}.txt`);
+  const audioPath = path.join(tempDir, `${outBase}.aiff`);
+  await writeFile(textPath, `${text}\n`, "utf8");
+  run("say", [...(voiceFor("say") ? ["-v", voiceFor("say")] : []), "-o", audioPath, "-f", textPath]);
+  return audioPath;
+}
+
+const synths = { kokoro: synthKokoro, edge: synthEdge, sapi: synthSapi, say: synthSay };
+const chain = provider
+  ? [provider]
+  : [...(lang.kokoro ? ["kokoro"] : []), "edge", ...(process.platform === "win32" ? ["sapi"] : []), ...(process.platform === "darwin" ? ["say"] : [])];
+
+function probeDuration(file) {
+  const out = run(
+    ffprobePath,
+    ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file],
+    true,
+  );
+  const duration = Number(out.trim());
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error(`Could not read duration of ${file}`);
+  return duration;
+}
+
+/** Spread word timings over the measured speech duration, weighting by length and punctuation pauses. */
+function wordTimings(text, duration) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const weights = words.map((w) => w.replace(/[^\p{L}\p{N}]/gu, "").length + 2 + (/[.!?]$/.test(w) ? 4 : /[,;:]$/.test(w) ? 2 : 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let t = 0;
+  return words.map((word, i) => {
+    const start = t;
+    t += (weights[i] / total) * duration;
+    return { word, start: Number(start.toFixed(3)), end: Number(t.toFixed(3)) };
+  });
+}
+
 const tempDir = await mkdtemp(path.join(os.tmpdir(), "news-voiceover-"));
 try {
-  const audioFiles = [];
-  const frameCounts = [];
-  for (const [index, text] of narration.entries()) {
-    const textPath = path.join(tempDir, `${index}.txt`);
-    const audioPath = audioDir
-      ? path.join(audioDir, `${String(index + 1).padStart(2, "0")}.wav`)
-      : path.join(tempDir, `${index}.aiff`);
-    if (!audioDir) {
-      await writeFile(textPath, `${text}\n`, "utf8");
-      run("say", ["-o", audioPath, "-f", textPath]);
+  let audioFiles = [];
+  let used = audioDir ? "audio-dir" : "";
+
+  if (audioDir) {
+    const files = (await readdir(audioDir)).length;
+    if (files < narration.length) throw new Error(`Expected ${narration.length} clips in ${audioDir}.`);
+    audioFiles = narration.map((_, i) => path.join(audioDir, `${String(i + 1).padStart(2, "0")}.wav`));
+  } else {
+    const errors = [];
+    for (const name of chain) {
+      if (!synths[name]) throw new Error(`Unknown provider: ${name}`);
+      try {
+        const files = [];
+        for (const [i, text] of narration.entries()) {
+          console.log(`[${name}] scene ${i + 1}/${narration.length}`);
+          files.push(await synths[name](text, `s${i}`, tempDir));
+        }
+        audioFiles = files;
+        used = name;
+        break;
+      } catch (error) {
+        errors.push(`${name}: ${error.message}`);
+        console.warn(`Provider "${name}" failed (${error.message}); trying next.`);
+      }
     }
-    const duration = Number(
-      run(
-        "ffprobe",
-        ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audioPath],
-        true,
-      ).trim(),
-    );
-    if (!Number.isFinite(duration) || duration <= 0) {
-      throw new Error(`Could not determine narration duration for scene ${index + 1}.`);
-    }
-    audioFiles.push(audioPath);
-    frameCounts.push(Math.ceil(duration * fps) + (index === narration.length - 1 ? fps : 9));
+    if (!audioFiles.length) throw new Error(`No voice provider worked.\n${errors.join("\n")}`);
   }
 
-  const inputs = audioFiles.flatMap((audioPath) => ["-i", audioPath]);
-  const filters = frameCounts.map(
-    (frames, index) =>
-      `[${index}:a]aresample=24000,apad,atrim=duration=${frames / fps},asetpts=PTS-STARTPTS[a${index}]`,
+  const durations = audioFiles.map(probeDuration);
+  const frameCounts = durations.map(
+    (d, i) => Math.ceil(d * fps) + (i === durations.length - 1 ? END_FRAMES : TAIL_FRAMES),
   );
-  const concatInputs = frameCounts.map((_, index) => `[a${index}]`).join("");
-  filters.push(`${concatInputs}concat=n=${frameCounts.length}:v=0:a=1[out]`);
+
+  const inputs = audioFiles.flatMap((file) => ["-i", file]);
+  const filters = frameCounts.map(
+    (frames, i) => `[${i}:a]aresample=24000,apad,atrim=duration=${frames / fps},asetpts=PTS-STARTPTS[a${i}]`,
+  );
+  filters.push(`${frameCounts.map((_, i) => `[a${i}]`).join("")}concat=n=${frameCounts.length}:v=0:a=1[out]`);
   const wavPath = path.join(publicDir, "voiceover.wav");
-  run("ffmpeg", [
+  run(ffmpegPath, [
     "-y", "-loglevel", "error", ...inputs,
     "-filter_complex", filters.join(";"), "-map", "[out]", "-ac", "1", "-ar", "24000", wavPath,
   ]);
   await writeFile(path.join(publicDir, "voiceover.txt"), `${narration.join("\n\n")}\n`, "utf8");
 
-  episode.scenes = episode.scenes.map((scene, index) => ({
+  const captions = [];
+  let aligned = 0;
+  for (const [i, text] of narration.entries()) {
+    let words;
+    if (!noAlign) {
+      try {
+        words = await alignWords(audioFiles[i], text, ffmpegPath, durations[i], lang.whisper);
+        aligned++;
+      } catch (error) {
+        console.warn(`Scene ${i + 1}: Whisper alignment failed (${error.message}); using estimated timings.`);
+      }
+    }
+    captions.push(words ?? wordTimings(text, durations[i]));
+  }
+  console.log(`Caption timing: ${aligned}/${narration.length} scenes aligned with Whisper, rest estimated.`);
+
+  episode.scenes = episode.scenes.map((scene, i) => ({
     ...scene,
-    durationInFrames: frameCounts[index],
+    durationInFrames: frameCounts[i],
+    captionWords: captions[i],
   }));
-  episode.durationInFrames = frameCounts.reduce((sum, frames) => sum + frames, 0);
+  episode.durationInFrames = frameCounts.reduce((a, b) => a + b, 0);
   episode.voiceoverSrc = `episodes/${slug}/voiceover.wav`;
   await writeFile(episodePath, `${JSON.stringify(episode, null, 2)}\n`, "utf8");
-  console.log(`Voiceover ready: ${episode.voiceoverSrc} (${(episode.durationInFrames / fps).toFixed(1)} seconds)`);
+
+  const seconds = episode.durationInFrames / fps;
+  console.log(`Voiceover ready (${used}): ${episode.voiceoverSrc} — ${seconds.toFixed(1)} s`);
+  const target = episode.targetSeconds ?? 60;
+  if (seconds > target) console.warn(`Note: ${seconds.toFixed(1)} s is over the ${target} s soft target (allowed if the content needs it).`);
 } finally {
   await rm(tempDir, { recursive: true, force: true });
 }
+
+

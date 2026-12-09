@@ -1,0 +1,65 @@
+{
+    "title":  "Headline: what happened",
+    "subtitle":  "One-line framing with the date",
+    "accent":  "#FF4D4D",
+    "contentType":  "breaking",
+    "targetSeconds":  30,
+    "language":  "en",
+    "visualStyle":  "documentary news photograph, natural light, realistic, vertical 9:16 composition, no text, no logos, no watermark, no identifiable real people",
+    "notes":  "Pacing: 20-35 s, 4 scenes of 5-8 s. Order: hook stat -\u003e timeline of events -\u003e what we know / do not know -\u003e what happens next. Neutral wording, attribute every claim, state uncertainty. Prefer photoQuery for real places/events.",
+    "scenes":  [
+                   {
+                       "kind":  "stat",
+                       "label":  "JUST IN",
+                       "headline":  "The key fact in under 70 characters",
+                       "value":  "0",
+                       "unit":  "what the number measures",
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Open with the single most important verified fact, in one short sentence.",
+                       "visual":  "photo",
+                       "photoQuery":  "the place or event, as a Wikimedia Commons search",
+                       "motion":  "parallax"
+                   },
+                   {
+                       "kind":  "timeline",
+                       "label":  "TIMELINE",
+                       "headline":  "How it unfolded",
+                       "items":  [
+                                     "Date: first event",
+                                     "Date: second event",
+                                     "Date: latest development"
+                                 ],
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Walk through the sequence of events in order, attributing each claim.",
+                       "visual":  "photo",
+                       "photoQuery":  "location of the event",
+                       "motion":  "kenburns"
+                   },
+                   {
+                       "kind":  "compare",
+                       "label":  "WHAT WE KNOW",
+                       "headline":  "Confirmed versus unclear",
+                       "items":  [
+                                     "Confirmed: fact backed by two sources",
+                                     "Unclear: what is still unverified"
+                                 ],
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Separate what is confirmed from what is still unclear.",
+                       "visual":  "ai",
+                       "imagePrompt":  "abstract dark editorial background with soft red light, no text",
+                       "motion":  "parallax"
+                   },
+                   {
+                       "kind":  "bullets",
+                       "label":  "WHAT NEXT",
+                       "headline":  "What to watch",
+                       "items":  [
+                                     "Next scheduled decision or date",
+                                     "Who is expected to respond"
+                                 ],
+                       "sourceLabel":  "Publisher  YYYY-MM-DD",
+                       "narration":  "Close with what happens next and when updates are expected.",
+                       "visual":  "none"
+                   }
+               ]
+}

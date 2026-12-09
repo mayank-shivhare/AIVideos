@@ -1,0 +1,102 @@
+{
+  "facts-01.mp3": {
+    "id": "939d0f93-3911-4611-9544-80ce23f65982",
+    "title": "Ambient Music",
+    "creator": "LightMister",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/LightMister/sounds/691725",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "breaking-01.mp3": {
+    "id": "852e7a25-547f-4091-a3e3-4dcf4907c0a0",
+    "title": "News Beat",
+    "creator": "HoBoTrails",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/HoBoTrails/sounds/425001",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "breaking-02.mp3": {
+    "id": "f5c0a140-eb57-43ae-9b9d-59b90a85e9fb",
+    "title": "Skibka Music - Music Pack 1 (20items).wav",
+    "creator": "SkibkaMusic",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/SkibkaMusic/sounds/478929",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "geopolitics-01.mp3": {
+    "id": "7fddc5b5-86fe-4fe7-b685-7ab0654d7489",
+    "title": "Thriller Documentary Pack #1",
+    "creator": "dekstromoramid",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/dekstromoramid/sounds/435370",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "geopolitics-02.mp3": {
+    "id": "2edd184c-4b78-409f-a356-a8fc764a878f",
+    "title": "ambient sounds 13.mp3",
+    "creator": "burning-mir",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/burning-mir/sounds/117358",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "finance-01.mp3": {
+    "id": "a3f2a288-1802-405b-89f1-c761670ab7fc",
+    "title": "Background music PA!",
+    "creator": "ProAnanasGumpy",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/ProAnanasGumpy/sounds/324416",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "finance-02.mp3": {
+    "id": "2bdcdd1a-d29f-40e8-aa92-f4a1c929e1a7",
+    "title": "Commercial Music I Guess",
+    "creator": "Seth_Makes_Sounds",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Seth_Makes_Sounds/sounds/655513",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "howto-01.mp3": {
+    "id": "ed5e37e7-d218-4090-9ec8-aa2414e31912",
+    "title": "Free Uplifting Music",
+    "creator": "Seth_Makes_Sounds",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Seth_Makes_Sounds/sounds/670819",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "howto-02.mp3": {
+    "id": "b0d159f5-66ef-4e9b-bad9-049d1a67d682",
+    "title": "lofi beach.ogg",
+    "creator": "hello_flowers",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/hello_flowers/sounds/31754",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "facts-02.mp3": {
+    "id": "ff546163-a537-49f0-9fe2-10735134dca5",
+    "title": "Electronic Minute No 258 - Ambient music with Phonogene.wav",
+    "creator": "gis_sweden",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/gis_sweden/sounds/465555",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+}

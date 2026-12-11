@@ -118,12 +118,21 @@ if (await exists(researchPath)) {
   try {
     const research = JSON.parse(await readFile(researchPath, "utf8"));
     const sceneText = JSON.stringify((ep.scenes ?? []).map((s) => [s.headline, s.body, s.narration]));
+    // RULE: every known person / celebrity named in the video must be shown in a real photo (never AI).
+    const titleText = JSON.stringify([ep.title, ep.subtitle]);
     for (const p of research.people ?? []) {
       const last = p.name.split(/\s+/).pop();
-      const mentioned = sceneText.includes(p.name) || (last.length > 3 && sceneText.includes(last)) || (p.nameHi && sceneText.includes(p.nameHi));
-      const pictured = (ep.scenes ?? []).some((s) => [s.person, s.photoQuery, s.photoFile].some((v) => v && (v.includes(last) || v === p.photoFile)));
-      if (mentioned && !pictured)
-        warns.push(`${p.name} is mentioned but no scene shows a photo; add "visual": "photo", "person": "${p.name}" to that scene.`);
+      const hay = sceneText + titleText;
+      const mentioned = hay.includes(p.name) || (last.length > 3 && hay.includes(last)) || (p.nameHi && hay.includes(p.nameHi));
+      const pictured = (ep.scenes ?? []).some(
+        (s) =>
+          s.visual === "photo" &&
+          (s.person === p.name || (s.person && s.person.includes(last)) || (s.photoFile && s.photoFile === p.photoFile)),
+      );
+      if (!mentioned || pictured) continue;
+      const msg = `${p.name} is named in the video but no scene shows their photo; add "visual": "photo", "person": "${p.name}"${p.photoFile ? `, "photoFile": "${p.photoFile}"` : ""} to a scene (rule: known people always get a real photo).`;
+      if (p.photoFile && !p.photoProblem) errors.push(msg);
+      else warns.push(`${msg} No usable Commons portrait was found (${p.photoProblem ?? "none on Wikidata"}); find a freely licensed photo and set photoFile.`);
     }
     if (research.indiaRelated && ep.language === undefined)
       warns.push('India-related topic (research.json) but no "language" set: ask the user Hindi, English or both, then set "language".');
@@ -136,7 +145,7 @@ if (await exists(researchPath)) {
 // `maxSeconds` (default 180 = YouTube Shorts limit) is the only hard stop.
 const target = ep.targetSeconds ?? 60;
 const hardMax = ep.maxSeconds ?? 180;
-const estimated = words / 2.6; // ~155 wpm
+const estimated = words / 2.6 / (ep.speed ?? languageInfo(ep.language)?.speed ?? 1); // ~155 wpm, divided by narration speed
 console.log(`${ep.scenes?.length ?? 0} scenes, ${words} words (~${estimated.toFixed(0)} s spoken).`);
 const seconds = ep.durationInFrames ? ep.durationInFrames / 30 : estimated;
 if (ep.durationInFrames) console.log(`Rendered length: ${seconds.toFixed(1)} s (soft target ${target} s, hard max ${hardMax} s).`);

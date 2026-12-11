@@ -108,11 +108,13 @@ const Backdrop: React.FC<{ scene: NewsScene; colors: Colors; index: number; dura
   const zoom = 1.04 + progress * 0.12;
   const pan = (index % 2 === 0 ? -1 : 1) * progress * 36;
   const media = scene.media;
+  const slides = media?.type === "image" && scene.gallery?.length ? [media, ...scene.gallery] : null;
 
   return (
     <AbsoluteFill style={{ background: "#070A14", overflow: "hidden" }}>
+      {slides && <Slideshow slides={slides} duration={duration} index={index} />}
       {media?.type === "video" && <VideoLayer media={media} duration={duration} progress={progress} />}
-      {media?.type === "image" &&
+      {!slides && media?.type === "image" &&
         (media.depthSrc && scene.motion !== "kenburns" && scene.motion !== "static" ? (
           <Parallax src={media.src} depth={media.depthSrc} progress={progress} index={index} />
         ) : (
@@ -698,3 +700,40 @@ export const NewsExplainer: React.FC<NewsEpisode> = (episode) => {
   );
 };
 
+/** Full-screen photo slideshow: the scene's related photos cross-fade, each with a slow push-in (alternating pan direction). */
+const Slideshow: React.FC<{ slides: SceneMedia[]; duration: number; index: number }> = ({ slides, duration, index }) => {
+  const frame = useCurrentFrame();
+  const n = slides.length;
+  const seg = duration / n;
+  const fade = Math.min(10, seg / 3);
+  return (
+    <>
+      {slides.map((m, k) => {
+        const start = k * seg;
+        const end = start + seg;
+        const local = Math.min(1, Math.max(0, (frame - start) / (seg + fade)));
+        const opacity =
+          k === 0 && n > 0
+            ? interpolate(frame, [end - 0, end + fade], [1, 0], clamp)
+            : interpolate(frame, [start - fade, start, end, end + fade], [0, 1, 1, k === n - 1 ? 1 : 0], clamp);
+        if (frame < start - fade - 1 || (k < n - 1 && frame > end + fade + 1)) return null;
+        const dir = (index + k) % 2 === 0 ? 1 : -1;
+        return (
+          <Img
+            key={m.src}
+            src={staticFile(m.src)}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              opacity,
+              transform: `translateX(${dir * (local - 0.5) * 50}px) scale(${1.06 + local * 0.1})`,
+            }}
+          />
+        );
+      })}
+    </>
+  );
+};

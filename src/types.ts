@@ -1,4 +1,4 @@
-
+﻿
 
 /** Animated globe/map scene (Natural Earth data). Country names must match world-atlas names, e.g. "United States of America". */
 export type MapSpec = {
@@ -86,6 +86,12 @@ export type NewsScene = {
   /** Alias of videoQuery (older episodes). */
   mediaQuery?: string;
   media?: SceneMedia;
+  /** Extra related photos (written by generate-visuals): the scene cycles full-screen through `media` + `gallery`. */
+  gallery?: SceneMedia[];
+  /** Extra search phrases for more related photos in this scene (default: variations of photoQuery). */
+  photoQueries?: string[];
+  /** How many photos to show in a photo scene (default 1; >1 = slideshow). */
+  photoCount?: number;
   /** Word timings in seconds relative to scene start (written by prepare-voiceover). */
   captionWords?: CaptionWord[];
   durationInFrames?: number;
@@ -104,6 +110,8 @@ export type NewsEpisode = {
   visualStyle?: string;
   /** TTS voice override (Kokoro name like af_heart, or an Edge voice like hi-IN-SwaraNeural). */
   voice?: string;
+  /** Narration speed multiplier (default per language in scripts/lib/languages.mjs: en 1.2, hi 1.3). */
+  speed?: number;
   /** Soft length guide in seconds (default 60). Going over only warns. */
   targetSeconds?: number;
   /** Hard stop in seconds (default 180, the YouTube Shorts limit). */

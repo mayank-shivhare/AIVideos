@@ -5,7 +5,12 @@
 const UA = { "User-Agent": "AIVideos/2.0 people lookup (personal video project)" };
 
 const getJson = async (url) => {
-  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
+  let res;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
+    if (res.status !== 429 && res.status < 500) break;
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1))); // back off when rate limited
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
   return res.json();
 };
@@ -97,7 +102,10 @@ export function candidateNames(texts, max = 8) {
 
 /** Finds real people in the topic/news. Returns unique persons, best known first. */
 export async function findPeople({ topic, titles = [], wikiTitles = [], lang = "en", max = 5 }) {
-  const candidates = [...new Set([topic, ...wikiTitles, ...candidateNames([topic, ...titles], 8)])].filter(Boolean);
+  // Two-word windows of the topic catch names typed in lower case ("virat kohli gautam gambhir bcci").
+  const topicWords = String(topic ?? "").split(/\s+/).filter((w) => /^[\p{L}'’.-]{2,}$/u.test(w));
+  const topicPairs = topicWords.slice(0, -1).map((w, i) => `${w} ${topicWords[i + 1]}`).filter((_, i) => i % 2 === 0 || topicWords.length < 6);
+  const candidates = [...new Set([...topicPairs, topic, ...wikiTitles, ...candidateNames([topic, ...titles], 8)])].filter(Boolean);
   const out = new Map();
   for (const c of candidates) {
     try {

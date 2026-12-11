@@ -1,4 +1,4 @@
-// Fills in scene.media for an episode using free sources only. Per scene, sources are tried in this order
+﻿// Fills in scene.media for an episode using free sources only. Per scene, sources are tried in this order
 // (the scene's `visual` preference first, then the rest):
 //   photo : person portrait (scene.person / scene.photoFile, Wikidata + Commons) -> Wikimedia Commons -> Openverse
 //           (real people/places/events; needs scene.person, scene.photoFile or scene.photoQuery)
@@ -74,21 +74,25 @@ async function personPortrait(_query, file, scene) {
 }
 
 
+const usedPhotos = new Set(); // never reuse the same photo in a video
+
 async function wikimedia(query, file) {
   const url =
-    "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10" +
+    "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20" +
     `&gsrsearch=${encodeURIComponent(`${query} filetype:bitmap`)}&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1600`;
   const data = await getJson(url);
   const pages = Object.values(data.query?.pages ?? {}).sort((a, b) => a.index - b.index);
   for (const p of pages) {
     const info = p.imageinfo?.[0];
     if (!info || !["image/jpeg", "image/png"].includes(info.mime)) continue;
+    if (usedPhotos.has(info.descriptionurl)) continue;
     // Landscape >= 1000x700, or a portrait (people photos) >= 600x900; upscale.mjs enlarges small ones.
     if (!((info.width >= 1000 && info.height >= 700) || (info.width >= 600 && info.height >= 900))) continue;
     const meta = info.extmetadata ?? {};
     const license = stripHtml(meta.LicenseShortName?.value);
     if (!license || /\b(nc|nd)\b/i.test(license) || /non-?commercial/i.test(license)) continue;
     await download(info.thumburl || info.url, file);
+    usedPhotos.add(info.descriptionurl);
     const artist = stripHtml(meta.Artist?.value) || "unknown author";
     return `Photo: ${artist} / Wikimedia Commons, ${license} - ${info.descriptionurl}`;
   }
@@ -96,18 +100,47 @@ async function wikimedia(query, file) {
 }
 
 async function openverse(query, file) {
-  const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&license_type=commercial,modification&page_size=10&extension=jpg`;
+  const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&license_type=commercial,modification&page_size=20&extension=jpg`;
   const data = await getJson(url);
   for (const r of data.results ?? []) {
-    if ((r.width ?? 0) < 1000) continue;
+    if ((r.width ?? 0) < 1000 || usedPhotos.has(r.foreign_landing_url)) continue;
     try {
       await download(r.url, file);
     } catch {
       continue;
     }
+    usedPhotos.add(r.foreign_landing_url);
     return `Photo: ${r.creator || "unknown"} via Openverse, ${String(r.license).toUpperCase()} ${r.license_version ?? ""} - ${r.foreign_landing_url}`;
   }
   throw new Error("no suitable Openverse image");
+}
+
+/** More related real photos for a photo scene (full-screen slideshow). Never AI images; fewer is fine. */
+async function extraPhotos(scene, num, count) {
+  const base = scene.photoQuery || scene.person || "";
+  const queries = [
+    ...(scene.photoQueries ?? []),
+    base,
+    scene.person && scene.photoQuery ? scene.person : "",
+    base && scene.headline ? `${base} ${scene.headline}`.slice(0, 90) : "",
+    scene.headline ?? "",
+  ].filter((q, i, a) => q && a.indexOf(q) === i);
+  const gallery = [];
+  for (const q of queries) {
+    for (const attempt of [wikimedia, openverse]) {
+      if (gallery.length >= count) return gallery;
+      const rel = `episodes/${slug}/assets/scene-${num}-${String.fromCharCode(98 + gallery.length)}.jpg`;
+      try {
+        const credit = await attempt(q, path.join(root, "public", rel));
+        gallery.push({ type: "image", src: rel, credit });
+        console.log(`Scene ${num}: extra photo ${gallery.length + 1} via ${attempt.name} ("${q}")`);
+        if (gallery.length >= count) return gallery;
+      } catch {
+        // try the next query/source
+      }
+    }
+  }
+  return gallery;
 }
 
 /* ----------------------------- video sources ----------------------------- */
@@ -205,15 +238,27 @@ const sources = {
   },
 };
 
+const wantPhotos = (scene) => (flags.has("--no-photo") ? 1 : Math.max(1, Math.min(5, scene.photoCount ?? 1)));
+const isRealPhoto = (scene) => scene.media?.type === "image" && !scene.media.aiGenerated && scene.motion !== "static";
+async function addGallery(scene, num) {
+  const more = wantPhotos(scene) - 1;
+  if (more < 1 || !isRealPhoto(scene) || scene.gallery?.length) return;
+  const g = await extraPhotos(scene, num, more);
+  if (g.length) scene.gallery = g;
+  else console.log(`Scene ${num}: no extra photos found (single image)`);
+}
+
 for (const [i, scene] of episode.scenes.entries()) {
   const num = String(i + 1).padStart(2, "0");
   const keep = scene.media && (await exists(path.join(root, "public", scene.media.src)));
   if (keep && !flags.has("--force")) {
     console.log(`Scene ${num}: keeping ${scene.media.src}`);
+    await addGallery(scene, num);
     continue;
   }
   delete scene.media;
-  if (scene.visual === "none") {
+  delete scene.gallery;
+  if (scene.visual === "none" && !scene.photoQuery && !scene.person && !scene.photoFile) {
     console.log(`Scene ${num}: visual "none" - gradient backdrop`);
     continue;
   }
@@ -221,7 +266,7 @@ for (const [i, scene] of episode.scenes.entries()) {
   // "aivideo" scenes need a still first (generate-aivideo animates it): an AI image, or a photo when animatePhoto is set.
   const preferred = scene.visual === "aivideo" ? (scene.animatePhoto && scene.photoQuery ? "photo" : "ai") : scene.visual;
   const aboutPerson = Boolean(scene.person || scene.photoFile);
-  const order = [preferred, "photo", "video", "ai"].filter(
+  const order = (scene.visual === "none" ? ["photo"] : [preferred, "photo", "video", "ai"]).filter(
     (k, idx, arr) => sources[k] && arr.indexOf(k) === idx && !(aboutPerson && k === "ai"),
   );
   let done = false;
@@ -252,10 +297,12 @@ for (const [i, scene] of episode.scenes.entries()) {
     }
     if (done) break;
   }
-  if (!done) console.log(`Scene ${num}: no media - animated gradient backdrop will be used`);
+  if (done) await addGallery(scene, num);
+  else console.log(`Scene ${num}: no media - animated gradient backdrop will be used`);
 }
 
 await writeFile(episodePath, `${JSON.stringify(episode, null, 2)}\n`, "utf8");
 const creditsPath = await writeCredits(episodePath, episode);
 if (creditsPath) console.log(`Credits written to ${creditsPath}`);
+
 

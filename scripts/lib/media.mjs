@@ -120,7 +120,10 @@ export const probe = (file) => {
 export const writeCredits = async (episodePath, episode) => {
   const { name } = episodeNames(episodePath);
   const lines = episode.scenes
-    .map((s, i) => (s.media ? `- Scene ${i + 1}: ${s.media.credit ?? s.media.src}` : null))
+    .flatMap((s, i) => [
+      s.media ? `- Scene ${i + 1}: ${s.media.credit ?? s.media.src}` : null,
+      ...(s.gallery ?? []).map((g, k) => `- Scene ${i + 1} (photo ${k + 2}): ${g.credit ?? g.src}`),
+    ])
     .filter(Boolean);
   if (episode.musicCredit) lines.push(`- Music: ${episode.musicCredit}`);
   if (!lines.length) return null;

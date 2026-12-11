@@ -32,12 +32,14 @@ let audioDir;
 let provider;
 let voice;
 let noAlign = false;
+let speedArg;
 const args = process.argv.slice(3);
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--audio-dir" && args[i + 1]) audioDir = path.resolve(args[++i]);
   else if (args[i] === "--provider" && args[i + 1]) provider = args[++i];
   else if (args[i] === "--voice" && args[i + 1]) voice = args[++i];
   else if (args[i] === "--no-align") noAlign = true;
+  else if (args[i] === "--speed" && args[i + 1]) speedArg = Number(args[++i]);
   else throw new Error(`Unknown argument: ${args[i]}\n${usage}`);
 }
 
@@ -183,6 +185,17 @@ try {
       }
     }
     if (!audioFiles.length) throw new Error(`No voice provider worked.\n${errors.join("\n")}`);
+  }
+
+  // Speed up narration (pitch preserved). Priority: --speed, episode.speed, language default. 1 = off.
+  const speed = Math.min(2, Math.max(0.5, speedArg ?? episode.speed ?? lang.speed ?? 1));
+  if (speed !== 1 && !audioDir) {
+    console.log(`Narration speed: ${speed}x`);
+    audioFiles = audioFiles.map((file, i) => {
+      const fast = path.join(tempDir, `fast-${i}.wav`);
+      run(ffmpegPath, ["-y", "-loglevel", "error", "-i", file, "-filter:a", `atempo=${speed}`, "-ar", "24000", "-ac", "1", fast]);
+      return fast;
+    });
   }
 
   const durations = audioFiles.map(probeDuration);

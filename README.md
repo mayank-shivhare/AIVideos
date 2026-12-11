@@ -28,6 +28,15 @@ npm run post -- <episode.json>            # post.md: YouTube/Instagram text, has
 Options: `--no-ai`, `--no-stock`, `--no-photo`, `--no-aivideo`, `--no-upscale`, `--force` (re-fetch visuals), `--provider kokoro|edge|sapi|say`, `--voice <name>`, `--audio-dir <dir>` (your own clips `01.wav`, `02.wav`, …).
 Individual steps: `npm run validate|visuals|voiceover -- episodes/<slug>/episode.json`.
 
+## Rule: known people and celebrities always get their photo
+
+Any known person (politician, cricketer, CEO, celebrity: anyone with a Wikidata human entry that `npm run research`
+lists under "People in this story") who is named in a video must be shown in a real photo, never an AI image.
+Put `"visual": "photo", "person": "<Name>", "photoFile": "File:<Commons file>.jpg"` on the scene that names them
+(the research digest prints the exact fields). `npm run validate` (and therefore `npm run make`) fails with an error
+when such a person is named but not pictured; it only warns when no freely licensed portrait exists yet.
+Check the QA contact sheet to confirm the photo shows the right person. Credits are added automatically.
+
 ## Free sources of visuals
 Per scene, set `visual` (`photo` | `video` | `ai` | `aivideo` | `none`) as the preferred source; the others are fallbacks.
 

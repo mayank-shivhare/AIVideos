@@ -9,9 +9,11 @@
     "validate": "node scripts/validate-episode.mjs",
     "visuals": "node scripts/generate-visuals.mjs",
     "aivideo": "node scripts/generate-aivideo.mjs",
+    "blender": "node scripts/generate-blender.mjs",
     "upscale": "node scripts/upscale.mjs",
     "kaggle-wan": "node scripts/kaggle-wan.mjs",
     "qa": "node scripts/qa-episode.mjs",
+    "review": "node scripts/review-episode.mjs",
     "research": "node scripts/research.mjs",
     "trending": "node scripts/trending.mjs",
     "factcheck": "node scripts/factcheck.mjs",
@@ -31,7 +33,8 @@
     "clean": "node scripts/clean-old.mjs",
     "render:sample": "node scripts/make-episode.mjs episodes/sample.json",
     "brand": "remotion still src/index.ts BrandAvatar out/brand/profile-800.png && remotion still src/index.ts BrandBanner out/brand/banner-2048x1152.png && remotion still src/index.ts BrandWatermark out/brand/watermark-150.png",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@gradio/client": "^2.9.0",

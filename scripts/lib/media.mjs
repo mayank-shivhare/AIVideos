@@ -23,6 +23,32 @@ export const publicDir = path.join(root, "public");
 }
 export const ffmpegPath = process.env.FFMPEG_PATH || require("ffmpeg-static") || "ffmpeg";
 export const ffprobePath = process.env.FFPROBE_PATH || require("ffprobe-static")?.path || "ffprobe";
+
+/** Optional Blender binary: $BLENDER_BIN (authoritative when set), then PATH, then the usual install spots. Returns { bin, version } or null. */
+export const findBlender = () => {
+  const candidates = process.env.BLENDER_BIN
+    ? [process.env.BLENDER_BIN]
+    : [
+        "blender",
+        "/Applications/Blender.app/Contents/MacOS/Blender",
+        "/usr/bin/blender",
+        "/opt/blender/blender",
+        "C:\\Program Files\\Blender Foundation\\Blender 5.0\\blender.exe",
+        "C:\\Program Files\\Blender Foundation\\Blender 4.5\\blender.exe",
+        "C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe",
+      ];
+  for (const bin of candidates) {
+    if (bin.includes("/") && !existsSync(bin)) continue;
+    try {
+      const r = spawnSync(bin, ["--version"], { encoding: "utf8", timeout: 15000 });
+      const first = (r.stdout || "").split("\n")[0].trim();
+      if (r.status === 0 && /^Blender\s/i.test(first)) return { bin, version: first };
+    } catch {
+      // not runnable; try the next candidate
+    }
+  }
+  return null;
+};
 export const exists = (p) => access(p).then(() => true, () => false);
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

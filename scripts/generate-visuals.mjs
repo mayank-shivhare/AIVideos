@@ -263,8 +263,10 @@ for (const [i, scene] of episode.scenes.entries()) {
     continue;
   }
 
-  // "aivideo" scenes need a still first (generate-aivideo animates it): an AI image, or a photo when animatePhoto is set.
-  const preferred = scene.visual === "aivideo" ? (scene.animatePhoto && scene.photoQuery ? "photo" : "ai") : scene.visual;
+  // "aivideo"/"blender" scenes need a still first (generate-aivideo animates it, generate-blender
+  // replaces it with the 3D clip and keeps a frame as stillSrc): an AI image, or a photo when animatePhoto is set.
+  const preferred =
+    scene.visual === "aivideo" || scene.visual === "blender" ? (scene.animatePhoto && scene.photoQuery ? "photo" : "ai") : scene.visual;
   const aboutPerson = Boolean(scene.person || scene.photoFile);
   const order = (scene.visual === "none" ? ["photo"] : [preferred, "photo", "video", "ai"]).filter(
     (k, idx, arr) => sources[k] && arr.indexOf(k) === idx && !(aboutPerson && k === "ai"),

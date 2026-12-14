@@ -121,12 +121,13 @@ const bounds = [];
 }
 const inputs = ["-i", voicePath];
 const filters = [
-  "[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[v1][v2]",
+  "[0:a]aresample=48000,aformat=channel_layouts=stereo[v1]",
 ];
 const mixLabels = ["[v1]"];
 let n = 1;
 if (music) {
-  inputs.push(...(loop ? ["-stream_loop", "-1"] : []), "-i", music);
+  // Bound the (possibly looped) music input to the episode length so the filter graph can finish.
+  inputs.push(...(loop ? ["-stream_loop", "-1"] : []), "-t", totalSec.toFixed(2), "-i", music);
   // Speech-aware swell: the bed lifts ~+3 dB for about a second around each scene change (where the voice pauses).
   const swells = episode.music?.swell === false ? [] : bounds.slice(1);
   const swell = swells.length
@@ -135,7 +136,7 @@ if (music) {
   filters.push(
     `[${n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${musicVolume},atrim=0:${totalSec.toFixed(2)},asetpts=PTS-STARTPTS${swell},` +
       `afade=t=in:d=1,afade=t=out:st=${Math.max(0, totalSec - 1.5).toFixed(2)}:d=1.5[m]`,
-    "[m][v2]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[md]",
+    "[m]anull[md]",
   );
   mixLabels.push("[md]");
   n++;

@@ -25,7 +25,7 @@ npm run make -- <slug>         # data → validate → visuals → AI video → 
 npm run thumbnail -- <episode.json> [name]   # episodes/<date>/<slug>/<slug>.thumb.png (1080x1920) + .thumb-yt.png (1280x720)
 npm run post -- <episode.json>            # post.md: YouTube/Instagram text, hashtags, attributions
 ```
-Options: `--no-ai`, `--no-stock`, `--no-photo`, `--no-aivideo`, `--no-upscale`, `--force` (re-fetch visuals), `--provider kokoro|edge|sapi|say`, `--voice <name>`, `--audio-dir <dir>` (your own clips `01.wav`, `02.wav`, …).
+Options: `--no-ai`, `--no-stock`, `--no-photo`, `--no-aivideo`, `--no-blender`, `--no-upscale`, `--force` (re-fetch visuals), `--provider kokoro|edge|sapi|say`, `--voice <name>`, `--audio-dir <dir>` (your own clips `01.wav`, `02.wav`, …).
 Individual steps: `npm run validate|visuals|voiceover -- episodes/<slug>/episode.json`.
 
 ## Rule: known people and celebrities always get their photo
@@ -45,6 +45,7 @@ Per scene, set `visual` (`photo` | `video` | `ai` | `aivideo` | `none`) as the p
 | **Wikimedia Commons**, Openverse (real photos: people, places, events, maps, NASA) | `photoQuery` | none | Only commercial-use licences (no NC/ND). CC-BY needs attribution: see `credits.md` |
 | **Pexels**, Pixabay (portrait stock video) | `videoQuery` | free keys `PEXELS_API_KEY`, `PIXABAY_API_KEY` | Free commercial licences |
 | **FLUX.1-schnell** (Apache 2.0) on a free Hugging Face Space, then Pollinations | `imagePrompt` | optional free `HF_TOKEN` for more quota | Conceptual art only; shown as "AI IMAGE" |
+| **Blender 3D clip** (Eevee, local render) | `visual: "blender"` | [Blender](https://www.blender.org) install (`brew install --cask blender`, or set `BLENDER_BIN`) | Procedural templates in `tools/blender/`: 3D bars, tube line chart, globe with markers/arcs. Shown as "3D ANIMATION" |
 | Animated gradient | n/a | built in | Used when nothing else is available |
 
 Set keys in PowerShell, e.g. `$env:PEXELS_API_KEY="..."`. AI images are illustrative, not evidence: never use them to depict real people or events as fact; use `photo` for those.
@@ -65,6 +66,12 @@ Put a royalty-free file in `public/music/` and add `"music": { "src": "music/tra
 - `"visual": "aivideo"` (1-2 scenes per video): the scene gets an AI still (FLUX), then `generate-aivideo` animates it into a ~5 s clip with **Wan 2.2 image-to-video** (Apache 2.0) on a free Hugging Face ZeroGPU Space (`zerogpu-aoti/wan2-2-fp8da-aoti-faster`, then `r3gm/wan2-2-fp8da-aoti-preview`; override with `HF_WAN_SPACES`). Optional `motionPrompt` says what should move. Takes ~1-3 min per clip; works without a token, but a free `HF_TOKEN` gives far more daily GPU quota. Clips are labelled "AI VIDEO", slowed to fit the scene, then hold the last frame. Real photos are not animated unless `"animatePhoto": true`. On quota/queue/timeout errors the still is kept (parallax).
 - `upscale` uses **Real-ESRGAN ncnn-vulkan** (BSD-3; Vulkan, works on Intel iGPUs; ~45 MB, downloaded once into `tools/`). Images that would be enlarged > 1.25x to fill 1080x1920 and videos under 1000 px wide are upscaled (`realesrgan-x4plus`; `--video-model realesr-animevideov3` is faster); originals kept in `media.originalSrc`. Skipped with a warning if unavailable.
 - `make` runs both automatically; skip with `--no-aivideo` / `--no-upscale`. Individually: `npm run aivideo|upscale -- <episode.json>`.
+
+## Blender 3D hero clips (optional, local)
+
+- `"visual": "blender"` (1-2 scenes per video) renders a short (~4s, `blender.seconds` 1-10) vertical clip **locally in Blender/Eevee** — no network, no quota, deterministic. Templates in `tools/blender/` (researched Dec 2026, see `tools/blender/README.md` for sources): `chart3d` (extruded bars growing in), `line3d` (tube line revealed left→right), `globe` (graticule globe with `map.points`/`map.arrows` markers and arcs). Template defaults by kind (`map`→globe, `line`→line3d, otherwise chart3d); override with `blender: { template, seconds }`. Data comes from the scene's real `chartData`/`map`, so it stays factual — it is labelled "3D ANIMATION", needs no AI label, and the validator forbids it on person scenes. Best for the hook scene of geopolitics/finance/how-to episodes; skip it for people-led breaking news.
+- Setup: install Blender once (`brew install --cask blender` on macOS; `BLENDER_BIN` overrides the binary). `npm run doctor` reports it. Without Blender the step warns and keeps the fallback still + parallax, exactly like a failed AI clip. Run `make` with `--no-blender` to skip, or `npm run blender -- <episode.json>` standalone. Rendering is Eevee at `BLENDER_SCALE` (default 50% = 540×960, then the usual Real-ESRGAN upscale to 1080×1920 in `make`); measured on Apple M1 ≈ 1.6 s/frame at 50% (≈3 min per 4s clip; 100% ≈ 3.7 s/frame — set `BLENDER_SCALE=100` on a discrete GPU, `BLENDER_ENGINE=cycles` for CPU Cycles where headless Eevee has no GPU).
+- Output: `assets/scene-NN.blender.mp4` (+ a representative frame `scene-NN.blender.jpg` used as the cover still) and the reproducible render spec `scene-NN.blender.json`.
 
 ## Files
 Episodes live in `episodes/` (git-ignored except the sample), everything for one video (images, clips, voiceover, mix, MP4, covers, QA, post text) in its own folder `episodes/<date>/<slug>/`. `public/episodes` is an auto-created link to `episodes/` so Remotion can load the media. Nothing is published automatically; review the MP4, `sources.md` and `credits.md`, then post manually.

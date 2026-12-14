@@ -606,9 +606,9 @@ const SceneView: React.FC<{
             </span>
             <span style={{ fontSize: 24, fontWeight: 600, color: palette.muted }}>{scene.sourceLabel}</span>
           </div>
-          {scene.media?.aiGenerated && (
+          {(scene.media?.aiGenerated || scene.media?.generated3d) && (
             <span style={{ fontSize: 20, fontWeight: 700, color: palette.muted, letterSpacing: 2 }}>
-              {scene.media.type === "video" ? "AI VIDEO" : "AI IMAGE"}
+              {scene.media?.generated3d ? "3D ANIMATION" : scene.media?.type === "video" ? "AI VIDEO" : "AI IMAGE"}
             </span>
           )}
         </div>

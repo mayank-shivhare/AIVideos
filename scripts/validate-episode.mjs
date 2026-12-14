@@ -60,15 +60,29 @@ else {
 }
 
 let words = 0;
-const visuals = ["photo", "video", "ai", "aivideo", "none"];
+const visuals = ["photo", "video", "ai", "aivideo", "blender", "none"];
+const blenderTemplates = ["chart3d", "globe", "line3d"];
 const heroes = (ep.scenes ?? []).filter((s) => s.visual === "aivideo").length;
 if (heroes > 2) warns.push(`${heroes} "aivideo" scenes; only the first 2 are animated (GPU quota). Use 1-2 hero shots.`);
+const blenderHeroes = (ep.scenes ?? []).filter((s) => s.visual === "blender").length;
+if (blenderHeroes > 2) warns.push(`${blenderHeroes} "blender" scenes; only the first 2 are rendered (render time). Use 1-2 hero shots.`);
 for (const [i, s] of (ep.scenes ?? []).entries()) {
   const at = `Scene ${i + 1}`;
   if (s.visual !== undefined && !visuals.includes(s.visual)) errors.push(`${at}: visual must be one of ${visuals.join(", ")}.`);
   if (s.visual === "aivideo" && !s.imagePrompt && !(s.animatePhoto && s.photoQuery))
     errors.push(`${at}: "aivideo" needs an imagePrompt (the still to animate), or animatePhoto + photoQuery.`);
-  if ((s.person || s.photoFile) && ["ai", "aivideo"].includes(s.visual))
+  if (s.visual === "blender") {
+    const template = s.blender?.template || (s.kind === "map" ? "globe" : s.kind === "line" ? "line3d" : "chart3d");
+    if (s.blender?.template !== undefined && !blenderTemplates.includes(s.blender.template))
+      errors.push(`${at}: blender.template must be one of ${blenderTemplates.join(", ")}.`);
+    if (s.blender?.seconds !== undefined && !(s.blender.seconds >= 1 && s.blender.seconds <= 10))
+      errors.push(`${at}: blender.seconds must be between 1 and 10.`);
+    if (template !== "globe" && !(s.chartData?.length >= 2) && !s.data)
+      errors.push(`${at}: "blender" ${template} needs 2+ chartData entries (run fetch-data for data scenes).`);
+    if (template === "globe" && !(s.map?.points?.length || s.map?.arrows?.length))
+      warns.push(`${at}: "blender" globe has no map points/arrows; it will render a bare spinning globe.`);
+  }
+  if ((s.person || s.photoFile) && ["ai", "aivideo", "blender"].includes(s.visual))
     errors.push(`${at}: scenes about a real person (person/photoFile) must use a real photo, not "${s.visual}".`);
   if (s.photoFile !== undefined && !/^File:.+\.(jpe?g|png)$/i.test(s.photoFile ?? ""))
     errors.push(`${at}: photoFile must be a Commons file title like "File:Name.jpg".`);

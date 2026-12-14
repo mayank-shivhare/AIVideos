@@ -3,7 +3,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { exists, ffmpegPath, ffprobePath, root } from "./lib/media.mjs";
+import { exists, ffmpegPath, ffprobePath, findBlender, root } from "./lib/media.mjs";
 import { spawnSync } from "node:child_process";
 
 const rows = [];
@@ -65,6 +65,8 @@ for (const [label, needle] of [["Kokoro voice model", "kokoro"], ["Whisper (capt
 const music = (await exists(path.join(root, "public/music"))) ? (await readdir(path.join(root, "public/music"))).filter((f) => f.endsWith(".mp3")).length : 0;
 add(music ? "ok" : "warn", "Music library", music ? `${music} track(s)` : "empty: run npm run music (a synthesised bed is used meanwhile)");
 add((await exists(path.join(root, "tools/realesrgan"))) ? "ok" : "warn", "Real-ESRGAN", (await exists(path.join(root, "tools/realesrgan"))) ? "installed" : "downloads on first upscale");
+const blender = findBlender();
+add(blender ? "ok" : "warn", "Blender (3D hero clips)", blender ? `${blender.version} at ${blender.bin}` : "not found: optional, brew install --cask blender (or set BLENDER_BIN)");
 
 // Internet
 const ping = async (name, url) => {

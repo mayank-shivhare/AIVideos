@@ -1,15 +1,35 @@
 {
-  "facts-01.mp3": {
-    "id": "939d0f93-3911-4611-9544-80ce23f65982",
-    "title": "Ambient Music",
-    "creator": "LightMister",
+  "breaking-01.mp3": {
+    "id": "332645c6-8c9d-4a0a-8633-7cfc2fd9d453",
+    "title": "Piano improvisation 2",
+    "creator": "unfa",
     "license": "CC0 1.0",
     "attributionRequired": false,
     "source": "freesound",
-    "url": "https://freesound.org/people/LightMister/sounds/691725",
+    "url": "https://freesound.org/people/unfa/sounds/213242",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
-  "breaking-01.mp3": {
+  "breaking-02.mp3": {
+    "id": "895af9b8-94c7-4871-b618-e14fbf09c08b",
+    "title": "ambient sounds 14.mp3",
+    "creator": "burning-mir",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/burning-mir/sounds/117782",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "geopolitics-01.mp3": {
+    "id": "1e6cf0a6-cf53-4d0b-a4bb-8c2506143e04",
+    "title": "Spooky Piano And Vox",
+    "creator": "Muyo5438",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Muyo5438/sounds/714925",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "breaking-03.mp3": {
     "id": "852e7a25-547f-4091-a3e3-4dcf4907c0a0",
     "title": "News Beat",
     "creator": "HoBoTrails",
@@ -19,17 +39,7 @@
     "url": "https://freesound.org/people/HoBoTrails/sounds/425001",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
-  "breaking-02.mp3": {
-    "id": "f5c0a140-eb57-43ae-9b9d-59b90a85e9fb",
-    "title": "Skibka Music - Music Pack 1 (20items).wav",
-    "creator": "SkibkaMusic",
-    "license": "CC0 1.0",
-    "attributionRequired": false,
-    "source": "freesound",
-    "url": "https://freesound.org/people/SkibkaMusic/sounds/478929",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-  },
-  "geopolitics-01.mp3": {
+  "geopolitics-03.mp3": {
     "id": "7fddc5b5-86fe-4fe7-b685-7ab0654d7489",
     "title": "Thriller Documentary Pack #1",
     "creator": "dekstromoramid",
@@ -37,16 +47,6 @@
     "attributionRequired": false,
     "source": "freesound",
     "url": "https://freesound.org/people/dekstromoramid/sounds/435370",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-  },
-  "geopolitics-02.mp3": {
-    "id": "2edd184c-4b78-409f-a356-a8fc764a878f",
-    "title": "ambient sounds 13.mp3",
-    "creator": "burning-mir",
-    "license": "CC0 1.0",
-    "attributionRequired": false,
-    "source": "freesound",
-    "url": "https://freesound.org/people/burning-mir/sounds/117358",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
   "finance-01.mp3": {
@@ -69,6 +69,66 @@
     "url": "https://freesound.org/people/Seth_Makes_Sounds/sounds/655513",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
+  "tech-01.mp3": {
+    "id": "5137a208-989e-4468-b81e-996ade6c87a2",
+    "title": "futuristic horror music.mp3",
+    "creator": "ZHRØ",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/ZHR%C3%98/sounds/557811",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "tech-02.mp3": {
+    "id": "17cd4cd6-ff63-43f6-9688-bad5c3007e0e",
+    "title": "Dark Ambient backgrounding 001",
+    "creator": "steaq",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/steaq/sounds/238251",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "tech-03.mp3": {
+    "id": "494cf8b5-4c5d-45f1-99f7-0b2074184019",
+    "title": "Futuristic.aif",
+    "creator": "Inavision",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Inavision/sounds/479258",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "business-01.mp3": {
+    "id": "902194e4-4fc0-4ec2-a44b-13953ce99f71",
+    "title": "Positive Weekend",
+    "creator": "Antenalosmusic",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Antenalosmusic/sounds/713065",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "business-02.mp3": {
+    "id": "2d3e2484-5518-4c9c-ab64-706e0297db6d",
+    "title": "Unpretentious Reveal (no drums)",
+    "creator": "Drakensson",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Drakensson/sounds/529381",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "business-03.mp3": {
+    "id": "914a641f-33d8-4248-ae4c-b84647cb693e",
+    "title": "Vibrant Momentum (Energetic Track for Engaging Content)",
+    "creator": "LolaMoore",
+    "license": "CC BY 4.0",
+    "attributionRequired": true,
+    "source": "freesound",
+    "url": "https://freesound.org/people/LolaMoore/sounds/762602",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
   "howto-01.mp3": {
     "id": "ed5e37e7-d218-4090-9ec8-aa2414e31912",
     "title": "Free Uplifting Music",
@@ -89,6 +149,26 @@
     "url": "https://freesound.org/people/hello_flowers/sounds/31754",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   },
+  "howto-03.mp3": {
+    "id": "2b52dbb5-93d2-4943-851f-096a3f211248",
+    "title": "Lofi Fusion Background Music",
+    "creator": "Seth_Makes_Sounds",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Seth_Makes_Sounds/sounds/655516",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "facts-01.mp3": {
+    "id": "939d0f93-3911-4611-9544-80ce23f65982",
+    "title": "Ambient Music",
+    "creator": "LightMister",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/LightMister/sounds/691725",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
   "facts-02.mp3": {
     "id": "ff546163-a537-49f0-9fe2-10735134dca5",
     "title": "Electronic Minute No 258 - Ambient music with Phonogene.wav",
@@ -97,6 +177,16 @@
     "attributionRequired": false,
     "source": "freesound",
     "url": "https://freesound.org/people/gis_sweden/sounds/465555",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "facts-03.mp3": {
+    "id": "c53ffc69-39fa-48a8-95c4-3518373a24fd",
+    "title": "Space ambient music fragment.Wav",
+    "creator": "Clacksberg",
+    "license": "CC0 1.0",
+    "attributionRequired": false,
+    "source": "freesound",
+    "url": "https://freesound.org/people/Clacksberg/sounds/491288",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
   }
 }

@@ -25,6 +25,8 @@ export type SceneMedia = {
   credit?: string;
   /** True for AI-generated imagery; a small on-screen label is shown. */
   aiGenerated?: boolean;
+  /** True for clips rendered locally in Blender (scripts/generate-blender.mjs); a "3D ANIMATION" label is shown. */
+  generated3d?: boolean;
   /** Foreground mask (from generate-depth) enabling the 2.5D parallax move. */
   depthSrc?: string;
   /** Video length in seconds (AI clips and upscaled videos); shorter clips are slowed down, then hold their last frame. */
@@ -69,8 +71,10 @@ export type NewsScene = {
   narration: string;
   /** Prompt for AI imagery (used by generate-visuals). */
   imagePrompt?: string;
-  /** Preferred visual source; the others are used as fallbacks. "aivideo" = AI still animated by Wan image-to-video (max 2 per episode). */
-  visual?: "photo" | "video" | "ai" | "aivideo" | "none";
+  /** Preferred visual source; the others are used as fallbacks. "aivideo" = AI still animated by Wan image-to-video (max 2 per episode). "blender" = procedural 3D clip rendered locally in Blender/Eevee (max 2 per episode, tools/blender/). */
+  visual?: "photo" | "video" | "ai" | "aivideo" | "blender" | "none";
+  /** "blender": which tools/blender template to render. Defaults by kind: map -> globe, line -> line3d, otherwise chart3d. */
+  blender?: { template?: "chart3d" | "globe" | "line3d"; seconds?: number };
   /** "aivideo": what should move (e.g. "waves rolling, slow aerial drift"); defaults to imagePrompt. */
   motionPrompt?: string;
   /** "aivideo": allow animating a real photo (off by default: animated photos would look like real footage). */

@@ -125,6 +125,56 @@ Rules:
 - Hero clips when the Spaces quota is used up: `npm run kaggle-wan -- export <episode.json>`, run `tools/kaggle-wan.ipynb` on Kaggle, then `npm run kaggle-wan -- import <episode.json> <dir>`.
 - Token budget: the scripts (`research`, `fetch-data`, `make`, `qa`) cost no LLM tokens. Spend tokens on judgement (choosing sources, writing the script), not on re-reading long logs: read only the last lines of a failed step and the `FAIL` lines of `episodes/<YYYY-MM-DD>/<slug>/<slug>.qa.md`. For small text fixes, edit `episode.json` and rerun `make`; do not redo research.
 
+## 5. Daily markets (US & India)
+
+**Run** `npm run suggest-finance` — it checks data-source readiness for both US and India episodes and writes per-scene status to `episodes/<date>/_scout/finance-us.md` and `episodes/<date>/_scout/finance-india.md`. Review both files; each scene will show `ready`, `blocked`, or `unknown`.
+
+- **If a market shows `ready` for all scenes:** proceed to script and produce the episode.
+- **If a market shows `blocked` or `unknown` for any scene:** the script reports the reason (e.g. missing `FRED_API_KEY`, NSE cookie bootstrap failed, BSE blocked). Do **not** invent or substitute numbers. Either (a) fix the underlying key/config and rerun `suggest-finance`, or (b) skip that market for today and produce only the other market's episode.
+
+**For each market the user approves (via your ask-questions tool):**
+
+1. **Scaffold the episode:**
+   - `npm run template -- finance-us market-us-<date>` (or `--language both` for Hindi twin)
+   - `npm run template -- finance-india market-india-<date>`
+
+2. **Fetch real numbers (mandatory, per the finance playbook):**
+   - `npm run fetch-data -- episodes/<date>/market-us-<date>/episode.json`
+   - `npm run fetch-data -- episodes/<date>/market-india-<date>/episode.json`
+   - If either fetch fails with a hard error (NSE blocked, BSE blocked, FRED key missing), the scene is left unfilled per the "no fallback" rule; the agent notes this in the hand-off.
+
+2b. **Get the market intelligence brief (mandatory before writing any narration):**
+   - `npm run market-intel -- --market both` (add `--no-news` only if the research digest is unreachable; `--market india|us` for one market).
+   - Read `episodes/<date>/_scout/market-intel-india.md` and `market-intel-us.md`. The briefs contain: index closes, India market breadth (advances/declines), a **data-driven India sector ranking** (top/bottom sectors with exact % from NSE), Sensex, USD/INR + gold, FRED US closes/yield, and same-day breaking-news **leads** from `research.mjs` (2-day digest under `episodes/<date>/intel-india-<date>/` resp. `intel-us-<date>/`).
+   - Open the top 2–3 news leads **per market** that directly explain today's move; fill each episode's `sources.md` ledger with them; run `npm run factcheck -- --slug <slug>`. Leads are never evidence on their own.
+   - **Intelligent-report checklist — every item must be filled from the brief or an opened source, or the scene/item is deleted (never guessed):**
+     - [ ] **Trigger:** main cause of today's up/down move (+ a secondary cause if reported), each attributed with publisher + date in `sources.md`.
+     - [ ] **Sector impact:** India — copy the top and bottom sector with exact % from intel section 3 into the sector scene narration. USA — FRED has no sector series: use only a % from an opened article, quoted with its source.
+     - [ ] **Stock spotlight:** the single most-impacted stock/company, its exact move % and the reason, from an opened source. If unverified, delete the stock-spotlight scene.
+     - [ ] **Breaking link:** the highly-related same-day news (Fed/RBI decision, major earnings, crude/FII–DII move, global cue) that connects to the move, with publisher + date.
+     - [ ] **Breadth (India):** quote advances/declines from the brief when describing whether the move was broad-based or leader-led; never estimate US breadth (no free source wired up).
+
+3. **Research same-day drivers for each market separately** (Fed/RBI policy decisions, earnings releases, crude oil moves, FII/DII flows, US‑India correlation if genuinely newsworthy). Use the existing research tools (`npm run research`, web fetch) to find 2+ independent sourced leads per consequential claim. Write narration connecting each fetched number to its real, sourced cause — no invented causation.
+
+4. **Fill the `social` block** per the "Social post playbook" (separate titles/hashtags per market — never reuse US copy for India or vice versa). Finance disclaimer "not financial advice" is added automatically by `make`.
+
+5. **Render each episode independently:**
+   - `npm run make -- market-us-<date>` — produces US MP4, `post.md`, `post.json`, covers, QA.
+   - `npm run make -- market-india-<date>` — produces India MP4, `post.md`, `post.json`, covers, QA.
+
+6. **QA both episodes:** `npm run qa -- market-us-<date>` and `npm run qa -- market-india-<date>`. Fix every FAIL; WARN items need a short note in the hand-off.
+
+7. **Hand-off:** Give links to both MP4s, `episode.json`, `sources.md`, `credits.md`, `*.review*.md` for each; summarise length and takeaway for each; flag any uncertainty or fallback used (e.g. NSE unavailable for India, gradient backdrop because image service was rate-limited). Each episode's `post.md` is independent; the user copies the YouTube title and Instagram caption for each platform.
+
+**Important:** The two episodes are fully independent — different scripts, different visuals, different `social` blocks, different runtime data. Never assume the US episode's data applies to India or vice versa.
+
+- Hero clips when the Spaces quota is used up: `npm run kaggle-wan -- export <episode.json>`, run `tools/kaggle-wan.ipynb` on Kaggle, then `npm run kaggle-wan -- import <episode.json> <dir>`.
+- Token budget: the scripts (`research`, `fetch-data`, `make`, `qa`) cost no LLM tokens. Spend tokens on judgement (choosing sources, writing the script), not on re-reading long logs: read only the last lines of a failed step and the `FAIL` lines of `episodes/<YYYY-MM-DD>/<slug>/<slug>.qa.md`. For small text fixes, edit `episode.json` and rerun `make`; do not redo research.
+- Research digest empty or a source unreachable (GDELT rate limit is ~1 request per 5 s): wait and rerun, try fewer/different words or a longer `--days`, or use your own web search. Never fill gaps from memory.
+- Kaggle/Spaces both unavailable: keep the parallax still and say so.
+"""
+
+
 ## Failure handling
 - No research tools → ask for links. No internet for voice → Windows/macOS speech fallback, disclosed. Image service limits (HTTP 402/503) → continue with gradient backdrop, disclosed; user can rerun `npm run visuals -- <episode.json> --force` later.
 - AI video quota/queue errors → the still with parallax is used, disclosed; suggest setting `HF_TOKEN` and rerunning `npm run aivideo -- <episode.json>` later. Real-ESRGAN unavailable (no Vulkan) → originals are used, disclosed.

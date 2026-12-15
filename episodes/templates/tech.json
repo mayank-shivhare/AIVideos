@@ -47,7 +47,9 @@
       "items": ["Outcome one", "Outcome two"],
       "sourceLabel": "Publisher YYYY-MM-DD",
       "narration": "End with the open questions and the next date or milestone to watch.",
-      "visual": "none"
+      "visual": "ai",
+      "imagePrompt": "abstract future timeline with milestone markers glowing cyan on deep navy, vertical 9:16 composition, no text, no logos, no watermark, futuristic editorial photograph",
+      "motion": "kenburns"
     }
   ]
 }

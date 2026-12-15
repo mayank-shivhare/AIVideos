@@ -1,0 +1,94 @@
+{
+  "title": "Markets today: India",
+  "subtitle": "Why the Indian market moved today",
+  "accent": "#FF4B4B",
+  "contentType": "finance",
+  "targetSeconds": 50,
+  "maxStaleDays": 4,
+  "language": "en",
+  "visualStyle": "dark cinematic financial news look, vertical 9:16, no text, no logos, no watermark",
+  "notes": "Intelligent daily report, 6 scenes, ~45-55 s. BEFORE writing narration: run `npm run market-intel -- --market india`, read episodes/<date>/_scout/market-intel-india.md, open its top news leads, fill sources.md, run factcheck. Order: Nifty hook -> what triggered it (bullets, sourced) -> sector board (NSE sector indices, data-driven; narration names top/bottom sector from the intel brief) -> stock spotlight (single most impacted stock + related breaking news, ONLY from an opened source; delete this scene if unverified -- never guess) -> market board (Nifty, Sensex, USD/INR derived, Gold 10g derived) -> disclaimer. Run fetch-data before narration and match every number exactly. NSE/BSE failures are hard errors (no fallback, no invented numbers). Always end with not financial advice.",
+  "scenes": [
+    {
+      "kind": "stat",
+      "label": "Nifty 50",
+      "headline": "Nifty 50 today",
+      "data": { "source": "nse", "symbol": "NIFTY 50", "range": "1m" },
+      "sourceLabel": "NSE",
+      "narration": "Here is how the Nifty 50 closed today.",
+      "visual": "photo",
+      "photoQuery": "Mumbai stock exchange building"
+    },
+    {
+      "kind": "bullets",
+      "label": "The trigger",
+      "headline": "What triggered the move",
+      "items": [
+        "Main trigger today: agent fills this from the intel brief and an opened source",
+        "Second trigger: agent fills this from the intel brief and an opened source"
+      ],
+      "sourceLabel": "Today's market news",
+      "narration": "Here is what triggered today's move.",
+      "visual": "photo",
+      "photoQuery": "stock market trading floor screens"
+    },
+    {
+      "kind": "ticker",
+      "label": "Sector impact",
+      "headline": "Sector winners and losers",
+      "rows": [
+        { "name": "Nifty Bank", "data": { "source": "nse", "symbol": "NIFTY BANK", "range": "1m" } },
+        { "name": "Nifty IT", "data": { "source": "nse", "symbol": "NIFTY IT", "range": "1m" } },
+        { "name": "Nifty Pharma", "data": { "source": "nse", "symbol": "NIFTY PHARMA", "range": "1m" } },
+        { "name": "Nifty Auto", "data": { "source": "nse", "symbol": "NIFTY AUTO", "range": "1m" } },
+        { "name": "Nifty Metal", "data": { "source": "nse", "symbol": "NIFTY METAL", "range": "1m" } },
+        { "name": "Nifty Oil & Gas", "data": { "source": "nse", "symbol": "NIFTY OIL AND GAS", "range": "1m" } }
+      ],
+      "sourceLabel": "NSE",
+      "narration": "By sector, banks and pharma were among the movers today.",
+      "visual": "photo",
+      "photoQuery": "bank towers financial district Mumbai"
+    },
+    {
+      "kind": "bullets",
+      "label": "Stock spotlight",
+      "headline": "Most impacted stock",
+      "items": [
+        "Most impacted stock: agent fills name, move and reason from an opened source",
+        "Related breaking news: agent fills headline and publisher from an opened source"
+      ],
+      "sourceLabel": "Today's market news",
+      "narration": "One stock felt today the most.",
+      "visual": "photo",
+      "photoQuery": "corporate headquarters office building"
+    },
+    {
+      "kind": "ticker",
+      "label": "India board",
+      "headline": "India market board",
+      "rows": [
+        { "name": "Nifty 50", "data": { "source": "nse", "symbol": "NIFTY 50", "range": "1m" } },
+        { "name": "Sensex", "data": { "source": "bse", "symbol": "SENSEX", "range": "1m" } },
+        { "name": "USD/INR", "data": { "source": "derived", "symbol": "usdinr", "range": "1m" } },
+        { "name": "Gold (10g)", "data": { "source": "derived", "symbol": "gold_inr", "range": "5d" } }
+      ],
+      "sourceLabel": "NSE/BSE/Derived",
+      "narration": "Across the board, the arrows show each latest daily change.",
+      "visual": "photo",
+      "photoQuery": "Indian rupee currency banknotes"
+    },
+    {
+      "kind": "bullets",
+      "label": "Before you go",
+      "headline": "Know the limits of this data",
+      "items": [
+        "Daily figures, not live prices",
+        "Not financial advice"
+      ],
+      "sourceLabel": "Data as of the latest market close",
+      "narration": "These are daily figures, not live prices, and this is not financial advice.",
+      "visual": "photo",
+      "photoQuery": "gold bars coins dark background"
+    }
+  ]
+}

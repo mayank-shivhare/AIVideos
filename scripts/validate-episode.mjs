@@ -14,7 +14,7 @@ const ep = JSON.parse(await readFile(path.resolve(input), "utf8"));
 const errors = [];
 const warns = [];
 const kinds = ["stat", "timeline", "compare", "bullets", "chart", "map", "line", "ticker"];
-const dataSources = ["stooq", "ecb", "worldbank", "fred", "coingecko"];
+const dataSources = ["stooq", "ecb", "worldbank", "fred", "coingecko", "nse", "bse", "gold", "derived"];
 const types = ["breaking", "geopolitics", "finance", "tech", "business", "howto", "facts"];
 const exists = (p) => access(p).then(() => true, () => false);
 
@@ -50,7 +50,8 @@ else {
   if (str(so.instagram?.caption).length > 2000) errors.push("social.instagram.caption is over 2000 chars (2200 max incl. sources/hashtags).");
   if (str(so.tiktok?.caption).length > 2000) errors.push("social.tiktok.caption is over 2000 chars.");
   if (str(so.x?.text).length > 250) errors.push("social.x.text is over 250 chars (280 max incl. hashtags).");
-  for (const p of ["youtube", "instagram", "tiktok", "facebook", "x"]) {
+  if (str(so.threads?.text).length > 450) errors.push("social.threads.text is over 450 chars (500 max incl. hashtags).");
+  for (const p of ["youtube", "instagram", "tiktok", "facebook", "threads", "x"]) {
     if (!isTags(so[p]?.hashtags)) errors.push(`social.${p}.hashtags must be an array of strings.`);
     else if ((so[p]?.hashtags?.length ?? 0) > 15) warns.push(`social.${p}.hashtags has ${so[p].hashtags.length} tags; 3-8 focused tags work better.`);
   }
@@ -60,15 +61,23 @@ else {
 }
 
 let words = 0;
-const visuals = ["photo", "video", "ai", "aivideo", "blender", "none"];
+const visuals = ["photo", "video", "ai", "aivideo", "blender"];
 const blenderTemplates = ["chart3d", "globe", "line3d"];
 const heroes = (ep.scenes ?? []).filter((s) => s.visual === "aivideo").length;
 if (heroes > 2) warns.push(`${heroes} "aivideo" scenes; only the first 2 are animated (GPU quota). Use 1-2 hero shots.`);
 const blenderHeroes = (ep.scenes ?? []).filter((s) => s.visual === "blender").length;
 if (blenderHeroes > 2) warns.push(`${blenderHeroes} "blender" scenes; only the first 2 are rendered (render time). Use 1-2 hero shots.`);
+const preVisuals = process.argv.includes("--pre-visuals");
 for (const [i, s] of (ep.scenes ?? []).entries()) {
-  const at = `Scene ${i + 1}`;
-  if (s.visual !== undefined && !visuals.includes(s.visual)) errors.push(`${at}: visual must be one of ${visuals.join(", ")}.`);
+    const at = `Scene ${i + 1}`;
+    // Every scene must resolve to an image (no gradient-backdrop fallback allowed). Skipped only for
+    // the pre-visuals validate in make-episode.mjs (media is written by generate-visuals afterwards);
+    // the post-visuals validate and standalone runs still enforce it.
+    if (!preVisuals && (!s.media || s.media.type !== "image"))
+      errors.push(`${at}: every scene must have a real image (media.type "image"); gradient-backdrop fallback is rejected.`);
+    if (!preVisuals && s.visual === "none")
+      errors.push(`${at}: visual "none" is rejected; every scene needs an image.`);
+    if (s.visual !== undefined && !visuals.includes(s.visual)) errors.push(`${at}: visual must be one of ${visuals.join(", ")}.`);
   if (s.visual === "aivideo" && !s.imagePrompt && !(s.animatePhoto && s.photoQuery))
     errors.push(`${at}: "aivideo" needs an imagePrompt (the still to animate), or animatePhoto + photoQuery.`);
   if (s.visual === "blender") {

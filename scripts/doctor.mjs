@@ -4,7 +4,10 @@ import { readdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { exists, ffmpegPath, ffprobePath, findBlender, root } from "./lib/media.mjs";
+import { loadEnv, platforms } from "./lib/publish.mjs";
 import { spawnSync } from "node:child_process";
+
+loadEnv(); // keys live in .env (git-ignored); without this the checks below always report "not set"
 
 const rows = [];
 const add = (level, name, detail) => rows.push({ level, name, detail });
@@ -35,6 +38,12 @@ const keys = [
   ["FRED_API_KEY", "finance index data (FRED); needed for the S&P 500 / Nasdaq scenes"],
 ];
 for (const [k, why] of keys) add(process.env[k] ? "ok" : "warn", k, process.env[k] ? "set" : `not set: ${why}`);
+
+// Publishing connections (all optional; each platform posts only when connected)
+for (const [name, p] of Object.entries(platforms)) {
+  const missing = p.missing();
+  add(missing.length ? "warn" : "ok", `publish:${name}`, missing.length ? `not connected (missing ${missing.join(", ")})` : "connected");
+}
 
 // Model caches (downloaded on first use, so only informational)
 const cacheRoots = [

@@ -141,8 +141,10 @@ export type NewsEpisode = {
 
 /** Free data source for a scene or ticker row; `scripts/fetch-data.mjs` fills the numbers. */
 export type DataSpec = {
-  source: "stooq" | "ecb" | "worldbank" | "fred" | "coingecko";
-  /** stooq: "^spx", "eurusd"; ecb: "USD"; worldbank: "US/NY.GDP.MKTP.KD.ZG"; fred: "DGS10"; coingecko: "bitcoin". */
+  source: "stooq" | "ecb" | "worldbank" | "fred" | "coingecko" | "nse" | "bse" | "gold" | "derived";
+  /** stooq: "^spx", "eurusd"; ecb: "USD"; worldbank: "US/NY.GDP.MKTP.KD.ZG"; fred: "DGS10"; coingecko: "bitcoin";
+   *  nse: "NIFTY 50" (indexSymbol from NSE's allIndices); bse: "SENSEX"; gold: "XAU" (spot, USD/oz, snapshot only);
+   *  derived: "usdinr" (ECB EUR/INR ÷ EUR/USD) | "gold_inr" (gold XAU × usdinr, INR per 10g). */
   symbol: string;
   /** e.g. "5d", "2w", "3m", "1y" (trading days / weeks / months / years). Default "5d". */
   range?: string;

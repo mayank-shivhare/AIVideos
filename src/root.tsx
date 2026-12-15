@@ -50,6 +50,15 @@ export const RemotionRoot: React.FC = () => (
       defaultProps={defaultEpisode}
     />
     <Composition
+      id="ThumbnailShorts"
+      component={Thumbnail}
+      durationInFrames={1}
+      fps={30}
+      width={2160}
+      height={3840}
+      defaultProps={defaultEpisode}
+    />
+    <Composition
       id="ThumbnailYT"
       component={Thumbnail}
       durationInFrames={1}

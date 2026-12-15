@@ -38,7 +38,7 @@ const step = (title, cmd, args, { optional = false } = {}) => {
 };
 
 step("Fetch data", "node", ["scripts/fetch-data.mjs", episode, ...rest.filter((a) => a === "--offline")]);
-step("Validate script", "node", ["scripts/validate-episode.mjs", episode]);
+step("Validate script", "node", ["scripts/validate-episode.mjs", episode, "--pre-visuals"]);
 
 // Fact-check gate (episodes with an evidence ledger): blocks disputed/no-coverage stories and failing ledgers.
 // Skip with --skip-factcheck (or --offline); after a human has reviewed factcheck.md, override with --accept-factcheck.
@@ -92,7 +92,7 @@ if (!skipReview) {
 }
 step("Thumbnails", "node", ["scripts/make-thumbnail.mjs", episode]);
 step("Post text", "node", ["scripts/make-post.mjs", episode]);
-// Optional auto-publish: --publish [--only youtube,instagram,facebook] [--privacy p] [--schedule iso] [--dry-run]
+// Optional auto-publish: --publish [--only youtube,instagram,facebook,threads,tiktok,x] [--privacy p] [--schedule iso] [--dry-run]
 if (rest.includes("--publish")) {
   const pub = [];
   for (let i = 0; i < rest.length; i++) {

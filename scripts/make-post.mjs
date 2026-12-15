@@ -144,6 +144,13 @@ const fbCaption = joinLines([
   toTags(fb.hashtags ?? typeTags.slice(0, 3)).join(" "),
 ]);
 
+// ---- Threads ----
+const th = social.threads ?? {};
+const thTags = toTags(th.hashtags ?? [...typeTags.slice(0, 3), topicTag]).slice(0, 5).join(" ");
+const thText = text(th.text)
+  ? joinLines([text(th.text), thTags])
+  : joinLines([fit(firstSentence, 490 - thTags.length), thTags]);
+
 // ---- X / Twitter ----
 const x = social.x ?? {};
 const xTags = toTags(x.hashtags ?? typeTags.slice(0, 2)).slice(0, 3).join(" ");
@@ -159,6 +166,7 @@ if (ytDescription.length > 5000) warns.push(`YouTube description is ${ytDescript
 if (igCaption.length > 2200) warns.push(`Instagram caption is ${igCaption.length}/2200 chars.`);
 if (ttCaption.length > 2200) warns.push(`TikTok caption is ${ttCaption.length}/2200 chars.`);
 if (xText.length > 280) warns.push(`X post is ${xText.length}/280 chars.`);
+if (thText.length > 500) warns.push(`Threads post is ${thText.length}/500 chars.`);
 if (ytTags.join(",").length > 500) warns.push("YouTube tags exceed 500 chars.");
 
 const block = (t) => `\`\`\`\n${t}\n\`\`\``;
@@ -193,6 +201,11 @@ ${aiUsed ? "\nTurn on TikTok's \"AI-generated content\" label when posting.\n" :
 **Caption** (${fbCaption.length}):
 ${block(fbCaption)}
 
+## Threads
+
+**Post** (${thText.length}/500):
+${block(thText)}
+${aiUsed ? "\nThreads gets the AI label automatically via is_made_with_ai when published with npm run publish.\n" : ""}
 ## X (Twitter)
 
 **Post** (${xText.length}/280):
@@ -214,6 +227,7 @@ const json = {
   instagram: { caption: igCaption },
   tiktok: { caption: ttCaption, aiGeneratedLabel: aiUsed },
   facebook: { caption: fbCaption },
+  threads: { text: thText },
   x: { text: xText },
   pinnedComment: pinned,
   attributions,

@@ -1,0 +1,90 @@
+{
+  "title": "Markets today: USA",
+  "subtitle": "Why the US market moved today",
+  "accent": "#4DA3FF",
+  "contentType": "finance",
+  "targetSeconds": 50,
+  "maxStaleDays": 4,
+  "language": "en",
+  "visualStyle": "dark cinematic financial news look, vertical 9:16, no text, no logos, no watermark",
+  "notes": "Intelligent daily report, 6 scenes, ~45-55 s. BEFORE writing narration: run `npm run market-intel -- --market us`, read episodes/<date>/_scout/market-intel-us.md, open its top news leads, fill sources.md, run factcheck. Order: S&P 500 hook -> what triggered it (bullets, sourced) -> sector impact (bullets; FRED has no sector series, so sector % must come from an opened article) -> stock spotlight (single most impacted stock + related breaking news, ONLY from an opened source; delete this scene if unverified -- never guess) -> market board (S&P 500, Nasdaq 100, Dow, 10Y yield) -> disclaimer. Run fetch-data before narration and match every number exactly. FRED key missing = hard error (no fallback, no invented numbers). Always end with not financial advice.",
+  "scenes": [
+    {
+      "kind": "line",
+      "label": "S&P 500",
+      "headline": "S&P 500 today",
+      "data": { "source": "fred", "symbol": "SP500", "range": "1m", "unit": "points" },
+      "sourceLabel": "FRED",
+      "narration": "Here is how the S&P 500 closed today.",
+      "visual": "photo",
+      "photoQuery": "New York Stock Exchange building"
+    },
+    {
+      "kind": "bullets",
+      "label": "The trigger",
+      "headline": "What triggered the move",
+      "items": [
+        "Main trigger today: agent fills this from the intel brief and an opened source",
+        "Second trigger: agent fills this from the intel brief and an opened source"
+      ],
+      "sourceLabel": "Today's market news",
+      "narration": "Here is what triggered today's move.",
+      "visual": "photo",
+      "photoQuery": "Federal Reserve building Washington"
+    },
+    {
+      "kind": "bullets",
+      "label": "Sector impact",
+      "headline": "Which sectors led, which lagged",
+      "items": [
+        "Strongest sector today: agent fills this from an opened source with its move",
+        "Weakest sector today: agent fills this from an opened source with its move"
+      ],
+      "sourceLabel": "Today's market news",
+      "narration": "By sector, technology and energy were among the movers today.",
+      "visual": "photo",
+      "photoQuery": "Wall Street financial district skyline"
+    },
+    {
+      "kind": "bullets",
+      "label": "Stock spotlight",
+      "headline": "Most impacted stock",
+      "items": [
+        "Most impacted stock: agent fills name, move and reason from an opened source",
+        "Related breaking news: agent fills headline and publisher from an opened source"
+      ],
+      "sourceLabel": "Today's market news",
+      "narration": "One stock felt today the most.",
+      "visual": "photo",
+      "photoQuery": "corporate headquarters skyscraper"
+    },
+    {
+      "kind": "ticker",
+      "label": "Markets board",
+      "headline": "US market board",
+      "rows": [
+        { "name": "S&P 500", "data": { "source": "fred", "symbol": "SP500", "unit": "points" } },
+        { "name": "Nasdaq 100", "data": { "source": "fred", "symbol": "NASDAQ100", "unit": "points" } },
+        { "name": "Dow Jones", "data": { "source": "fred", "symbol": "DJIA", "unit": "points" } },
+        { "name": "10-Yr Yield", "data": { "source": "fred", "symbol": "DGS10", "unit": "%" } }
+      ],
+      "sourceLabel": "FRED",
+      "narration": "Across the board, the arrows show each latest daily change.",
+      "visual": "photo",
+      "photoQuery": "stock market ticker screen trading"
+    },
+    {
+      "kind": "bullets",
+      "label": "Before you go",
+      "headline": "Know the limits of this data",
+      "items": [
+        "Daily figures, not live prices",
+        "Not financial advice"
+      ],
+      "sourceLabel": "Data as of the latest market close",
+      "narration": "These are daily figures, not live prices, and this is not financial advice.",
+      "visual": "photo",
+      "photoQuery": "calculator finance documents desk"
+    }
+  ]
+}

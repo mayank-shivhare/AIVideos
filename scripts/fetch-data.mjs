@@ -1,9 +1,12 @@
 // Fetches real market/macro data from free sources and writes it into the episode JSON.
 // Usage: node scripts/fetch-data.mjs <episode.json> [--offline]
 //   --offline  use only the cached raw responses (reproducible re-render)
-// Sources: stooq (no key), ecb (no key), worldbank (no key), coingecko (no key), fred (FRED_API_KEY).
+// Sources: stooq (no key), ecb (no key), worldbank (no key), coingecko (no key), fred (FRED_API_KEY),
+//   nse (no key, cookie bootstrap), bse (no key, cookie bootstrap), gold (no key, snapshot only),
+//   derived (usdinr, gold_inr — computed from ecb/gold, no network call of its own).
 // Raw responses are cached next to the episode: episodes/<slug>/data/ (or episodes/<name>.data/).
-// Never invents numbers: on failure the script exits with a clear error.
+// Never invents numbers and never substitutes a different source on failure: on failure the script
+// exits with a clear error naming the scene and the source that failed.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -20,7 +23,18 @@ const dataDir = /[\\/]episode\.json$/i.test(file)
   ? path.join(path.dirname(file), "data")
   : path.join(path.dirname(file), `${path.basename(file, ".json")}.data`);
 
-const NAMES = { stooq: "Stooq", ecb: "ECB", worldbank: "World Bank", fred: "FRED", coingecko: "CoinGecko" };
+const NAMES = {
+  stooq: "Stooq",
+  ecb: "ECB",
+  worldbank: "World Bank",
+  fred: "FRED",
+  coingecko: "CoinGecko",
+  nse: "NSE",
+  bse: "BSE",
+  gold: "Gold spot",
+  derived: "Derived",
+};
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 const iso = (d) => d.toISOString().slice(0, 10);
 const day = 86400000;
 
@@ -62,10 +76,27 @@ function parseCsv(text) {
   return rows;
 }
 
-const num = (v) => {
-  const n = Number(v);
-  return v !== "" && v !== null && v !== undefined && v !== "." && Number.isFinite(n) ? n : null;
-};
+/** Cookie bootstrap for nseindia.com / bseindia.com: both sites gate their JSON APIs behind a
+ *  session cookie obtained by first requesting the plain homepage with browser-like headers.
+ *  Cookies are cached per-process only (never written to disk) and re-bootstrapped on failure once. */
+const cookieJars = {};
+async function getCookies(key, homepageUrl) {
+  if (cookieJars[key]) return cookieJars[key];
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 10000);
+  try {
+    const res = await fetch(homepageUrl, {
+      headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" },
+      signal: ac.signal,
+    });
+    const setCookie = res.headers.getSetCookie ? res.headers.getSetCookie() : [res.headers.get("set-cookie")].filter(Boolean);
+    const cookie = setCookie.filter(Boolean).map((c) => c.split(";")[0]).join("; ");
+    cookieJars[key] = cookie;
+    return cookie;
+  } finally {
+    clearTimeout(t);
+  }
+}
 
 /** Each source: request(spec) -> { url, ext, headers? }, parse(text, spec) -> { points:[{t,v}], label?, unit? } */
 const sources = {
@@ -160,6 +191,110 @@ const sources = {
       };
     },
   },
+  // NSE publicly serves live index data but blocks requests that don't look like a browser: it needs a
+  // same-process cookie bootstrap (GET the homepage first) plus a realistic User-Agent/Referer. No fallback
+  // on failure: if NSE blocks the bot (403) or times out, this throws and the scene is left unfilled.
+  nse: {
+    fixedSeries: true,
+    async bootstrap() {
+      return getCookies("nse", "https://www.nseindia.com/");
+    },
+    request(spec) {
+      return { url: "https://www.nseindia.com/api/allIndices", ext: "json", needsCookies: true };
+    },
+    parse(text, spec) {
+      const json = JSON.parse(text);
+      if (!Array.isArray(json.data)) throw new Error(`NSE returned no index data (unexpected response shape).`);
+      const row = json.data.find((d) => d.indexSymbol === spec.symbol || d.index === spec.symbol);
+      if (!row) throw new Error(`NSE: index "${spec.symbol}" not found in allIndices (check the exact indexSymbol, e.g. "NIFTY 50").`);
+      // NSE's allIndices gives only a handful of historical anchor points (not a daily series): build a
+      // sparse 4-point series from what it actually returns, oldest to newest.
+      const points = [
+        row.date30dAgo && { t: toIso(row.date30dAgo), v: num(row.oneMonthAgoVal) },
+        row.oneWeekAgo && { t: toIso(row.oneWeekAgo), v: num(row.oneWeekAgoVal) },
+        row.previousDay && { t: toIso(row.previousDay), v: num(row.previousDayVal) },
+        { t: iso(new Date()), v: num(row.last) },
+      ].filter((p) => p && p.v !== null);
+      return { points, label: row.index, unit: "" };
+    },
+  },
+  // BSE Sensex, via BSE's public (keyless but bot-gated) scrip-header endpoint: same cookie-bootstrap
+  // pattern as NSE. Verified working with a homepage warm-up + Referer header. No fallback on failure.
+  bse: {
+    fixedSeries: true,
+    async bootstrap() {
+      const res = await fetch("https://www.bseindia.com/", { headers: { "User-Agent": UA, Accept: "text/html" } });
+      const raw = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [res.headers.get("set-cookie")];
+      return raw.filter(Boolean).map((c) => c.split(";")[0]).join("; ");
+    },
+    request(spec) {
+      // scripcode=1 is BSE SENSEX; other BSE scripcodes could be supported the same way.
+      const scripcode = spec.symbol === "SENSEX" ? "1" : spec.symbol;
+      return { url: `https://api.bseindia.com/BseIndiaAPI/api/getScripHeaderData/w?scripcode=${encodeURIComponent(scripcode)}`, ext: "json", needsCookies: true };
+    },
+    parse(text, spec) {
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`BSE blocked the scripted request for "${spec.symbol}" (got an HTML page instead of JSON).`);
+      }
+      const cur = json?.CurrRate;
+      if (!cur?.LTP) throw new Error(`BSE returned no data for "${spec.symbol}".`);
+      const last = num(cur.LTP);
+      const chg = num(cur.Chg);
+      const prevClose = last !== null && chg !== null ? last - chg : null;
+      const points = [prevClose !== null && { t: iso(new Date(Date.now() - day)), v: prevClose }, { t: iso(new Date()), v: last }].filter(Boolean);
+      return { points, label: json?.Cmpname?.FullN ?? spec.symbol, unit: "" };
+    },
+  },
+  // Live gold spot (XAU, USD/oz): keyless, no headers needed. Snapshot only (no history endpoint), so it
+  // is only usable in stat/ticker scenes, never a "line" scene needing a trend.
+  gold: {
+    fixedSeries: true,
+    singlePoint: true,
+    request() {
+      return { url: "https://api.gold-api.com/price/XAU", ext: "json" };
+    },
+    parse(text) {
+      const json = JSON.parse(text);
+      if (typeof json.price !== "number") throw new Error(`Gold spot: unexpected response shape.`);
+      const t = (json.updatedAt ?? new Date().toISOString()).slice(0, 10);
+      return { points: [{ t, v: json.price }], label: "Gold (XAU)", unit: "USD/oz" };
+    },
+  },
+};
+
+const num = (v) => {
+  const n = Number(v);
+  return v !== "" && v !== null && v !== undefined && v !== "." && Number.isFinite(n) ? n : null;
+};
+/** "12-Dec-2025" (NSE's date format) -> "2025-12-12". */
+function toIso(d) {
+  const m = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(String(d).trim());
+  if (!m) return String(d).slice(0, 10);
+  const months = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
+  return `${m[3]}-${months[m[2]] ?? "01"}-${m[1]}`;
+}
+
+/** Derived (no HTTP source of its own): computed from other sources' already-verified, non-fallback data. */
+const derived = {
+  async usdinr() {
+    const eurinr = await load({ source: "ecb", symbol: "INR", range: "1m" });
+    const eurusd = await load({ source: "ecb", symbol: "USD", range: "1m" });
+    const byDate = new Map(eurusd.points.map((p) => [p.t, p.v]));
+    const points = eurinr.points.filter((p) => byDate.has(p.t)).map((p) => ({ t: p.t, v: p.v / byDate.get(p.t) }));
+    if (points.length < 2) throw new Error("USD/INR: could not align ECB EUR/INR and EUR/USD series on matching dates.");
+    return { points, label: "USD/INR", unit: "INR" };
+  },
+  async gold_inr() {
+    const goldUsd = await load({ source: "gold", symbol: "XAU" });
+    const fx = await derived.usdinr();
+    const usdinr = fx.points[fx.points.length - 1].v;
+    const perOzUsd = goldUsd.points[0].v;
+    const per10gInr = (perOzUsd / 31.1034768) * usdinr * 10;
+    return { points: [{ t: goldUsd.points[0].t, v: Math.round(per10gInr * 100) / 100 }], label: "Gold (10g)", unit: "INR" };
+  },
 };
 
 function fmt(n) {
@@ -171,8 +306,26 @@ function fmt(n) {
 const slugify = (s) => s.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "").toLowerCase();
 
 async function load(spec) {
+  if (spec.source === "derived") {
+    const fn = derived[spec.symbol];
+    if (!fn) throw new Error(`Unknown derived series "${spec.symbol}". Use: ${Object.keys(derived).join(", ")}.`);
+    const parsed = await fn();
+    const points = parsed.points.filter((p) => p.v !== null && p.t);
+    if (!points.length) throw new Error(`Derived "${spec.symbol}": no data.`);
+    const last = points[points.length - 1];
+    return {
+      label: parsed.label ?? spec.symbol,
+      unit: spec.unit ?? parsed.unit ?? "",
+      source: NAMES.derived,
+      url: `derived:${spec.symbol}`,
+      asOf: last.t.slice(0, 10),
+      points,
+      yearLabels: false,
+      fromCache: false,
+    };
+  }
   const src = sources[spec.source];
-  if (!src) throw new Error(`Unknown data source "${spec.source}". Use: ${Object.keys(sources).join(", ")}.`);
+  if (!src) throw new Error(`Unknown data source "${spec.source}". Use: ${Object.keys(sources).join(", ")}, derived.`);
   if (!spec.symbol) throw new Error(`Data spec for ${spec.source} is missing "symbol".`);
   const r = parseRange(spec.range);
   const req = src.request(spec, r);
@@ -180,17 +333,44 @@ async function load(spec) {
   let text;
   let fromCache = false;
   if (!offline) {
-    try {
-      const res = await fetch(req.url, { headers: { "User-Agent": "AIVideos/1.0 (+news-infographic)", Accept: "*/*" } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      text = await res.text();
-      src.parse(text, spec); // validate before caching
-      await mkdir(dataDir, { recursive: true });
-      await writeFile(cacheFile, text, "utf8");
-    } catch (e) {
-      console.warn(`warning: ${NAMES[spec.source]} ${spec.symbol}: fetch failed (${e.message}); trying cache.`);
-      text = undefined;
+    // Cookie-gated sources (nse/bse) get one retry with a fresh cookie bootstrap: same source,
+    // never a substitute. Other sources fetch once, then fall back to this episode's cache.
+    const maxAttempts = req.needsCookies ? 2 : 1;
+    let lastErr;
+    for (let attempt = 1; attempt <= maxAttempts && text === undefined; attempt++) {
+      try {
+        let cookie;
+        if (req.needsCookies) {
+          if (typeof src.bootstrap !== "function") throw new Error(`Source "${spec.source}" needs cookies but has no bootstrap().`);
+          if (attempt > 1) delete cookieJars[spec.source];
+          cookie = await src.bootstrap();
+        }
+        const ac = new AbortController();
+        const t = setTimeout(() => ac.abort(), 15000);
+        let res;
+        try {
+          res = await fetch(req.url, {
+            headers: {
+              "User-Agent": req.needsCookies ? UA : "AIVideos/1.0 (+news-infographic)",
+              Accept: req.needsCookies ? "application/json" : "*/*",
+              ...(req.needsCookies ? { Referer: new URL(req.url).origin + "/", Cookie: cookie ?? "" } : {}),
+            },
+            signal: ac.signal,
+          });
+        } finally {
+          clearTimeout(t);
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        text = await res.text();
+        src.parse(text, spec); // validate before caching
+        await mkdir(dataDir, { recursive: true });
+        await writeFile(cacheFile, text, "utf8");
+      } catch (e) {
+        lastErr = e;
+        text = undefined;
+      }
     }
+    if (text === undefined) console.warn(`warning: ${NAMES[spec.source]} ${spec.symbol}: fetch failed (${lastErr?.message}); trying cache.`);
   }
   if (text === undefined) {
     try {
@@ -201,8 +381,11 @@ async function load(spec) {
     }
   }
   const parsed = src.parse(text, spec);
-  const points = parsed.points.filter((p) => p.v !== null && p.t).slice(-r.obs);
-  if (points.length < 2) throw new Error(`${NAMES[spec.source]} ${spec.symbol}: fewer than 2 data points returned.`);
+  const points = src.fixedSeries
+    ? parsed.points.filter((p) => p.v !== null && p.t)
+    : parsed.points.filter((p) => p.v !== null && p.t).slice(-r.obs);
+  const minPoints = src.singlePoint ? 1 : 2;
+  if (points.length < minPoints) throw new Error(`${NAMES[spec.source]} ${spec.symbol}: fewer than ${minPoints} data point(s) returned.`);
   const last = points[points.length - 1];
   return {
     label: parsed.label ?? spec.symbol,
@@ -245,8 +428,10 @@ for (const [i, scene] of (ep.scenes ?? []).entries()) {
         const d = await load({ range: "1m", ...row.data });
         const p = d.points;
         row.value = `${row.data.unit ?? ""}${fmt(p[p.length - 1].v)}`.trim();
-        row.change = pct(p[p.length - 2].v, p[p.length - 1].v);
-        row.points = p.map((x) => Math.round(x.v * 10000) / 10000);
+        // Single-snapshot sources (e.g. gold) have exactly one real point: show it with 0% change
+        // rather than inventing a second value or a fake trend.
+        row.change = p.length >= 2 ? pct(p[p.length - 2].v, p[p.length - 1].v) : 0;
+        row.points = (p.length >= 2 ? p : [p[0], p[0]]).map((x) => Math.round(x.v * 10000) / 10000);
         row.asOf = d.asOf;
         names.add(d.source);
         if (d.asOf > latest) latest = d.asOf;

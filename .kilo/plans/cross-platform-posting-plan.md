@@ -27,8 +27,10 @@ uploader (breakage + ban risk). Official APIs only.
 - `scripts/auth-tiktok.mjs` (`npm run auth:tiktok`) — one-time Login Kit OAuth on
   `http://127.0.0.1:53683/callback`; writes `TIKTOK_ACCESS_TOKEN`/`TIKTOK_REFRESH_TOKEN` to `.env`.
 - `scripts/auth-youtube.mjs` (`npm run auth:youtube`) — one-time Google OAuth → `.secrets/youtube.json`.
-- Tests: `tests/publish-platforms.test.mjs` (mocked-fetch flows for Threads/TikTok/X),
-  `tests/publish-thumbnail.test.mjs`. Full suite 19/19 passing at save time.
+- `scripts/auth-threads.mjs` (`npm run auth:threads`, `-- --refresh`) and `scripts/auth-x.mjs`
+  (`npm run auth:x`) — one-time OAuth logins → tokens in `.env` (added in pass 2, v3.14).
+- Tests: `tests/publish-platforms.test.mjs` (mocked-fetch flows for Threads/TikTok/X + auth helpers),
+  `tests/publish-thumbnail.test.mjs`. Full suite 23/23 passing after pass 2.
 
 ## Credentials (`.env`, never commit, never paste in chat)
 
@@ -98,10 +100,10 @@ OAuth approval and demo-video screen recording remain the owner's clicks.
 
 ## Verification checklist before first real posts
 
-- [ ] `npm run publish -- <slug> --dry-run` shows connected platforms correctly
-- [ ] One test post per platform; confirm URLs in `publish.json`
-- [ ] TikTok: confirm private-post behavior understood; X: confirm credit balance ≥ $1
-- [ ] Threads: confirm `PUBLIC_BASE_URL` serves the MP4 at publish time
+- [x] `npm run publish -- <slug> --dry-run` shows connected platforms correctly (re-verified 2026-12-15; also `npm run publish -- --status` with no episode, and `npm run doctor` now reports `publish:<platform>` rows)
+- [ ] One test post per platform; confirm URLs in `publish.json` (blocked on owner credentials)
+- [ ] TikTok: confirm private-post behavior understood; X: confirm credit balance ≥ $1 (blocked on owner)
+- [ ] Threads: confirm `PUBLIC_BASE_URL` serves the MP4 at publish time (publisher now probes the URL and fails fast; human confirmation still pending)
 
 ## Implementation pass (2026-12-15, verified)
 
@@ -115,6 +117,38 @@ OAuth approval and demo-video screen recording remain the owner's clicks.
 Blocked on owner (cannot be done by the agent): paste real credentials into `.env`; TikTok portal
 Sandbox setup + target account + OAuth approval; Meta System User token generation; Threads/X/TikTok
 token acquisition; demo-video screen recording; production-Secret swap after TikTok review approval.
+
+## Implementation pass 2 (2026-12-15, PLAN.md v3.14)
+
+- [x] `npm run auth:threads` — Threads OAuth (dialog -> code -> short-lived -> long-lived token;
+      `-- --refresh` for the ~60-day refresh); needs `THREADS_APP_ID`/`THREADS_APP_SECRET` in `.env`
+      (redirect `http://127.0.0.1:53684/callback`). Verified: exits 1 with guidance when unset.
+- [x] `npm run auth:x` — X OAuth 2.0 + PKCE (redirect `http://127.0.0.1:53685/callback`);
+      persists `X_ACCESS_TOKEN`/`X_REFRESH_TOKEN`. Verified: exits 1 with guidance when unset.
+- [x] Threads preflight: outside-repo-root videos refused; `PUBLIC_BASE_URL` probed (range GET)
+      before container creation so a bad tunnel/host fails in seconds, not after the poll timeout.
+- [x] `npm run publish -- --status` — per-platform connected/missing + the auth command to run.
+- [x] `doctor` loads `.env` (previously missed `.env`-only keys) and reports publish readiness.
+- [x] `npm test` 23/23 pass (incl. mocked Threads/X auth flows + preflight tests); typecheck clean.
+
+## Browser session notes (2026-12-15, TikTok portal via external Chrome+Playwright; stopped by owner to switch to Kilo's built-in Playwright browser)
+
+Done on the portal (all still **unsaved** — Apply failed validation twice, so nothing persisted; Production form also empty):
+- Logged in (owner, in browser). App found: **AutoPost1** (App ID `7719582908744042503`), Production = Draft; Sandbox `autopost` (`7719582078752344072`) exists. Manage apps URL is now `https://developers.tiktok.com/apps` (old `/portal/app/list` 404s). App page: `/app/7719582908744042503/pending`; Sandbox tab toggles to `/app/<id>/sandbox/<sandboxId>`.
+- Sandbox: adding **Login Kit** first unlocks **Content Posting API** in Add products. Direct Post switch ON auto-includes scopes `user.info.basic`, `video.upload`, `video.publish`.
+- Login Kit redirect: **Desktop** tab → turn on **Configure for Desktop** → type `http://127.0.0.1:53683/callback` → **Add a URI** (button enables after typing).
+- "Add account" (Target users) opens a **Connect TikTok account** modal → Continue → TikTok login/authorize as `@dailynewsinbrief` (owner does this step in-browser). Do it **after** a successful Apply so a redirect can't drop unsaved form state.
+- Known-good field values: icon `assets/autopost1-icon-1024.png` (upload worked); Category = `News` (custom dropdown, didn't select yet); Description (≤120): "Publishes our own original 60-second news explainers to the owner's TikTok account."; Terms `https://mayank-shivhare.github.io/AIVideos/terms.html`; Privacy `https://mayank-shivhare.github.io/AIVideos/privacy.html`; Platforms: check **Desktop** (then Web/Desktop URL field appears → `https://mayank-shivhare.github.io/AIVideos/`).
+- Pitfalls: generic ancestor-based field finding typed into the App name box — fill fields by document order after their label (Description textarea, Terms/Privacy inputs are the 1st/2nd text inputs after App name). Unsaved changes are lost on reload/close and when switching Production/Sandbox tabs — do everything, then **Apply changes**, verify the unsaved banner is gone.
+- Sandbox client key/secret are masked (•) on the page; reveal buttons exist in Production ("Show Client secret A") — in Sandbox, find the equivalent and copy values **directly into `.env`** (`TIKTOK_CLIENT_KEY`/`TIKTOK_CLIENT_SECRET`) without printing them in chat/logs. Then: `npm run auth:tiktok` (owner approves in browser) → `npm run publish -- <slug> --only tiktok` test (expect private `SELF_ONLY`) → screen-record the flow for the Production review demo.
+- Production (after Sandbox works): refill in one sitting — icon, Category News, same description/URLs, Platforms Desktop+Web, Web/Desktop URL, Desktop redirect URI above, Login Kit + Content Posting API + Direct Post ON, scopes exactly `user.info.basic` + `video.publish`, review explanation (~779 chars drafted earlier), upload sandbox demo video → Submit for review. After approval set `TIKTOK_AUDITED=true` with Production keys.
+- X remains untouched (no app/keys yet): Developer Console app, OAuth 2.0 scopes `tweet.read tweet.write media.write offline.access`, redirect `http://127.0.0.1:53685/callback`, prepaid credit ≥ $1, then `npm run auth:x`.
+
+### Update — step10 (external Chrome run, owner stopped it to switch to Kilo built-in browser)
+
+**Saved on the portal (Apply succeeded, unsaved banner gone):** Sandbox products Login Kit + Content Posting API; App icon uploaded; Category = News; Description filled (83/120, verified readback); Terms + Privacy URLs filled; Platforms Desktop checked; Web/Desktop URL filled.
+**NOT done/saved:** Direct Post switch (evaluate found no switch after its label this run — re-toggle and verify green + `video.publish` in Scopes), Desktop redirect URI `http://127.0.0.1:53683/callback` (Desktop tab → Configure for Desktop → type → Add a URI), target account `@dailynewsinbrief` (Add account → Continue → owner TikTok login/authorize), sandbox credentials extraction into `.env`, `auth:tiktok`, test publish.
+Working automation scripts + screenshots from that run are in `$TMPDIR/kilo/browser-test/` (`step10-configure3.mjs`, `step10-*.png/json`) — the doc-order TreeWalker field filling (`focusAfterText`) and readback verification worked; reuse those locator ideas with the built-in browser tools.
 
 ## Security rules
 

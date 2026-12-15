@@ -128,10 +128,10 @@ async function synthSay(text, outBase, tempDir) {
   return audioPath;
 }
 
-const synths = { kokoro: synthKokoro, edge: synthEdge, sapi: synthSapi, say: synthSay };
+const synths = { kokoro: synthKokoro, edge: synthEdge, sapi: synthSapi };
 const chain = provider
   ? [provider]
-  : [...(lang.kokoro ? ["kokoro"] : []), "edge", ...(process.platform === "win32" ? ["sapi"] : []), ...(process.platform === "darwin" ? ["say"] : [])];
+  : [...(lang.kokoro ? ["kokoro"] : []), "edge", ...(process.platform === "win32" ? ["sapi"] : [])];
 
 function probeDuration(file) {
   const out = run(

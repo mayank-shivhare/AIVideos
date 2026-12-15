@@ -28,13 +28,19 @@
     "post": "node scripts/make-post.mjs",
     "publish": "node scripts/publish.mjs",
     "publish:pending": "node scripts/publish.mjs --pending",
+    "fix-thumbs": "node scripts/fix-thumbnails.mjs",
     "auth:youtube": "node scripts/auth-youtube.mjs",
+    "auth:tiktok": "node scripts/auth-tiktok.mjs",
+    "auth:threads": "node scripts/auth-threads.mjs",
+    "auth:x": "node scripts/auth-x.mjs",
     "organize": "node scripts/organize-by-date.mjs",
     "clean": "node scripts/clean-old.mjs",
     "render:sample": "node scripts/make-episode.mjs episodes/sample.json",
     "brand": "remotion still src/index.ts BrandAvatar out/brand/profile-800.png && remotion still src/index.ts BrandBanner out/brand/banner-2048x1152.png && remotion still src/index.ts BrandWatermark out/brand/watermark-150.png",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "suggest-finance": "node scripts/suggest-finance.mjs",
+    "market-intel": "node scripts/market-intel.mjs"
   },
   "dependencies": {
     "@gradio/client": "^2.9.0",

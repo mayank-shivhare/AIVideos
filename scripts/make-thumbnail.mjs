@@ -1,4 +1,5 @@
-// Renders cover images: <name>.thumb.png (1080x1920) and <name>.thumb-yt.png (1280x720) into the episode folder.
+// Renders cover images: <name>.thumb.png (1080x1920), <name>.thumb-shorts.png (2160x3840, YouTube Shorts custom cover)
+// and <name>.thumb-yt.png (1280x720) into the episode folder.
 // Usage: node scripts/make-thumbnail.mjs <episode.json> [outBase]
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -15,6 +16,7 @@ const target = (suffix) => (outArg ? path.resolve(root, `${outArg}${suffix}`) : 
 
 const targets = [
   ["Thumbnail", target(".thumb.png")],
+  ["ThumbnailShorts", target(".thumb-shorts.png")],
   ["ThumbnailYT", target(".thumb-yt.png")],
 ];
 for (const [comp, abs] of targets) {

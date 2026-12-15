@@ -1,7 +1,9 @@
-// Publishes a rendered episode to YouTube Shorts, Instagram Reels and Facebook Reels using post.json (from make-post).
-// Usage: node scripts/publish.mjs <slug|episode.json> [--only youtube,instagram,facebook] [--privacy public|unlisted|private]
+// Publishes a rendered episode to YouTube Shorts, Instagram/Facebook Reels, Threads, TikTok and X using post.json (from make-post).
+// Unconnected platforms (missing .env credentials) are skipped with the missing variable named.
+// Usage: node scripts/publish.mjs <slug|episode.json> [--only youtube,instagram,facebook,threads,tiktok,x] [--privacy public|unlisted|private]
 //        [--schedule 2026-12-10T09:00:00+05:30] [--dry-run] [--force]
 //        node scripts/publish.mjs --pending [YYYY-MM-DD] [same flags]   (every rendered, unpublished episode of that day; default today)
+//        node scripts/publish.mjs --status                              (which platforms are connected; no episode needed)
 // State is kept in <episode folder>/publish.json so nothing is posted twice (override with --force).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -21,8 +23,25 @@ const only = (value("--only", "") || "").split(",").map((s) => s.trim()).filter(
 const wanted = Object.keys(platforms).filter((p) => !only.length || only.includes(p));
 const unknown = only.filter((p) => !platforms[p]);
 if (unknown.length) {
-  console.error(`Unknown platform(s): ${unknown.join(", ")}. TikTok and X are manual (use post.md).`);
+  console.error(`Unknown platform(s): ${unknown.join(", ")}. Known platforms: ${Object.keys(platforms).join(", ")}.`);
   process.exit(1);
+}
+
+// --status: which platforms are connected, without needing an episode (verification checklist step).
+if (flag("--status")) {
+  const authHint = {
+    youtube: "npm run auth:youtube",
+    facebook: "Meta System User token (README > Publishing)",
+    instagram: "Meta System User token (README > Publishing)",
+    threads: "npm run auth:threads",
+    tiktok: "npm run auth:tiktok",
+    x: "npm run auth:x",
+  };
+  for (const name of wanted) {
+    const missing = platforms[name].missing();
+    console.log(missing.length ? `- ${name}: not connected (missing ${missing.join(", ")}; ${authHint[name]})` : `- ${name}: connected`);
+  }
+  process.exit(0);
 }
 
 let targets = [];
@@ -37,7 +56,7 @@ if (flag("--pending")) {
 } else {
   const slug = args.find((a, i) => !a.startsWith("--") && !["--only", "--privacy", "--schedule", "--pending"].includes(args[i - 1] ?? ""));
   if (!slug) {
-    console.error("Usage: node scripts/publish.mjs <slug|episode.json> [--only youtube,instagram,facebook] [--privacy p] [--schedule iso] [--dry-run] [--force]");
+    console.error("Usage: node scripts/publish.mjs <slug|episode.json> [--only youtube,instagram,facebook,threads,tiktok,x] [--privacy p] [--schedule iso] [--dry-run] [--force]");
     process.exit(1);
   }
   targets = [resolveEpisode(slug)];
@@ -80,16 +99,18 @@ for (const episode of targets) {
       continue;
     }
     try {
+      const thumbShorts = outFile(episode, ".thumb-shorts.png");
       const r = await p.upload({
         video,
-        thumb: outFile(episode, ".thumb-yt.png"),
+        // Portrait high-res cover for Shorts (9:16); fall back to the 1080x1920 portrait if not rendered yet.
+        thumb: existsSync(thumbShorts) ? thumbShorts : outFile(episode, ".thumb.png"),
         post,
         privacy,
         publishAt: schedule,
         aiUsed,
         comment: post.pinnedComment,
       });
-      state[name] = { id: r.id, url: r.url, at: new Date().toISOString(), ...(schedule ? { scheduled: schedule } : {}) };
+      state[name] = { id: r.id, url: r.url, at: new Date().toISOString(), notes: r.notes ?? [], ...(schedule ? { scheduled: schedule } : {}) };
       await writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
       console.log(`- ${name}: published ${r.url}`);
       (r.notes ?? []).forEach((n) => console.log(`    note: ${n}`));
@@ -98,7 +119,7 @@ for (const episode of targets) {
       console.error(`- ${name}: FAILED ${e.message}`);
     }
   }
-  if (post.tiktok) console.log("- tiktok / x: manual, paste from post.md" + (post.tiktok.aiGeneratedLabel ? " (turn on TikTok's AI-generated label)" : ""));
+  // Platforms not in `wanted` are not reported here; connected ones were handled (or named as missing) above.
 }
 process.exit(failed ? 1 : 0);
 

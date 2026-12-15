@@ -1,0 +1,122 @@
+# Cross-Platform Posting Plan — YouTube, Instagram, Facebook, Threads, TikTok, X
+
+Status date: 2026-12-15. Owner: Mayank. Repo: `mayank-shivhare/AIVideos` (public).
+
+## Goal
+
+One command publishes a rendered episode (MP4 + `post.json` copy) to every connected
+platform, with per-platform state in `<episode>/publish.json` so nothing posts twice.
+Daily flow: `npm run make -- <slug> --publish`, or `npm run publish:pending` for a day's
+rendered episodes. Preview with `--dry-run` before first real posts.
+
+## Core principle
+
+A browser login alone grants **no** automation access. Every platform needs its own
+developer token in `.env` (git-ignored). No password storage, no browser-scraping
+uploader (breakage + ban risk). Official APIs only.
+
+## Architecture (already implemented, PLAN.md v3.12)
+
+- `scripts/lib/publish.mjs` — uploaders: `youtube` (Shorts), `instagram` + `facebook`
+  (Meta Graph), `threads` (container + poll + publish, `is_made_with_ai`), `tiktok`
+  (creator_info → FILE_UPLOAD init → chunked PUT → status poll; unaudited = `SELF_ONLY`),
+  `x` (v2 chunked media upload → `POST /2/tweets`, `made_with_ai`).
+- `scripts/publish.mjs` — CLI: `--only`, `--privacy`, `--schedule`, `--dry-run`, `--force`;
+  skips unconnected platforms naming the missing env vars.
+- `scripts/make-post.mjs` — writes `post.md`/`post.json` incl. Threads (≤500 chars) and X (≤280).
+- `scripts/auth-tiktok.mjs` (`npm run auth:tiktok`) — one-time Login Kit OAuth on
+  `http://127.0.0.1:53683/callback`; writes `TIKTOK_ACCESS_TOKEN`/`TIKTOK_REFRESH_TOKEN` to `.env`.
+- `scripts/auth-youtube.mjs` (`npm run auth:youtube`) — one-time Google OAuth → `.secrets/youtube.json`.
+- Tests: `tests/publish-platforms.test.mjs` (mocked-fetch flows for Threads/TikTok/X),
+  `tests/publish-thumbnail.test.mjs`. Full suite 19/19 passing at save time.
+
+## Credentials (`.env`, never commit, never paste in chat)
+
+| Platform | Variables | Token life / notes |
+|---|---|---|
+| YouTube Shorts | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | Refresh token stored; unaudited projects upload private until Google audits |
+| Facebook Reels | `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_TOKEN` | Meta **System User token** (below) |
+| Instagram Reels | `INSTAGRAM_USER_ID`, `INSTAGRAM_TOKEN` | Same System User token; IG account must be **Creator/Business** linked to the FB Page |
+| Threads | `THREADS_USER_ID`, `THREADS_TOKEN`, `PUBLIC_BASE_URL` | Own Threads OAuth flow (Meta System User tokens do **not** work); 60-day token, refresh before expiry; `PUBLIC_BASE_URL` must serve `episodes/` over HTTPS at publish time (Threads downloads the video) |
+| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, then `TIKTOK_ACCESS_TOKEN`, `TIKTOK_REFRESH_TOKEN` (+ `TIKTOK_AUDITED=true` only after TikTok audit) | Access token 24 h, auto-refreshed by publisher; **unaudited = private-only posts** (`SELF_ONLY`, account must be private) |
+| X | `X_ACCESS_TOKEN` (+ `X_REFRESH_TOKEN`, `X_CLIENT_ID`, `X_CLIENT_SECRET`) | OAuth 2.0 user token, 2 h, auto-refreshed; **pay-per-use $0.015/post** ($0.20 with URL) — the one paid API, optional |
+
+## Meta System User token (Facebook + Instagram, free)
+
+Own-business apps need Standard Access only — **no App Review**. Steps: Business Settings →
+System Users → Add **Admin** → Assign assets (app full control, FB Page, IG account) →
+Generate token (longest/no expiry) with `pages_show_list`, `pages_read_engagement`,
+`pages_manage_posts`, `publish_video`, `instagram_basic`, `instagram_content_publish`,
+`instagram_manage_comments` (not the WhatsApp `whatsapp_business_*` permissions).
+Paste the same token into both `FACEBOOK_PAGE_TOKEN` and `INSTAGRAM_TOKEN`.
+Complete **Page Publishing Authorization** if Meta prompts (else IG publishing is refused).
+
+## TikTok setup sequence (current app: AutoPost1, Production draft)
+
+Done:
+- [x] Legal pages live on GitHub Pages: `https://mayank-shivhare.github.io/AIVideos/terms.html`
+      and `privacy.html` (sources: `docs/terms.html`, `docs/privacy.html`, landing `docs/index.html`;
+      repo `main`-adjacent branch `aivideos`, Pages source = branch `aivideos` + `/docs`)
+- [x] URL prefix `https://mayank-shivhare.github.io/AIVideos/` verification file pushed
+      (`docs/tiktok5wGc1Gb0Dsnx3AcLAG65VoX53WOJwetL.txt`, live 200) — **confirm Verify click succeeded**
+- [x] App icon generated: `assets/autopost1-icon-1024.png` (1024×1024)
+- [x] Products added: **Login Kit** + **Content Posting API**; **Direct Post toggle ON**
+- [x] App review explanation drafted (779 chars, in PLAN/chat history) — mentions
+      `video.publish` Direct Post; must match final scopes
+
+Remaining (order matters — TikTok discards unsaved form state on tab switch/reload):
+1. **Sandbox first**: Sandbox tab → Login Kit + Content Posting API, Direct Post ON,
+   Desktop redirect URI `http://127.0.0.1:53683/callback`, add owner's TikTok as **target account**.
+2. Put **sandbox** client key/secret in `.env` → `npm run auth:tiktok` (owner approves in browser)
+   → `npm run publish -- <slug> --only tiktok` → **screen-record the whole flow** (`Cmd+Shift+5`, <50MB).
+3. **Production form refill in one sitting, then Save and verify the "unsaved changes" banner is gone
+   before switching tabs**: icon, Category `News`, description
+   "Schedules and publishes our own original 60-second news explainers to the owner's TikTok account.",
+   Terms/Privacy URLs (above), Platforms **Desktop** ✓, Web/Desktop URL
+   `https://mayank-shivhare.github.io/AIVideos/`, Desktop redirect URI (above),
+   scopes exactly `user.info.basic` + `video.publish` (remove `video.upload` if possible —
+   it appears only when Direct Post was off; `video.publish` appears only after Direct Post toggle ON),
+   paste review explanation, upload sandbox demo video.
+4. Submit for review. After approval: replace `.env` keys with **Production** client key/secret,
+   re-run `npm run auth:tiktok`, set `TIKTOK_AUDITED=true`, posts can go public.
+   Until then posts are private — flip to public in TikTok manually if needed.
+
+Note: TikTok's audit guidelines disfavor single-owner utility apps — Sandbox may be the
+practical long-term path; Production review is for public posting.
+
+## Browser control (Playwright MCP)
+
+Added `.kilo/kilo.jsonc` (project-level):
+```json
+{ "mcp": { "playwright": { "type": "local",
+  "command": ["npx", "-y", "@playwright/mcp@latest", "--browser", "chrome"], "enabled": true } } }
+```
+Activate by restarting Kilo / new session in this project (MCP loads at session start).
+Playwright launches its **own** Chrome profile — the owner logs into TikTok himself in that
+visible window (never share credentials in chat); agent then clicks/fills with screenshots.
+OAuth approval and demo-video screen recording remain the owner's clicks.
+
+## Verification checklist before first real posts
+
+- [ ] `npm run publish -- <slug> --dry-run` shows connected platforms correctly
+- [ ] One test post per platform; confirm URLs in `publish.json`
+- [ ] TikTok: confirm private-post behavior understood; X: confirm credit balance ≥ $1
+- [ ] Threads: confirm `PUBLIC_BASE_URL` serves the MP4 at publish time
+
+## Implementation pass (2026-12-15, verified)
+
+- [x] `.env` placeholders added for all TikTok/Threads/X keys (values empty, file git-ignored)
+- [x] GitHub Pages verified live (HTTP 200): index, `terms.html`, `privacy.html`, TikTok signature file
+- [x] Post kit regenerated for a rendered episode (`escaped-tiger-captured`): `post.json` now includes `threads`
+- [x] `npm run publish -- <episode> --dry-run`: YouTube already-published detected; other platforms correctly report missing credentials
+- [x] `npm test` 19/19 pass; `npm run typecheck` clean; `npm run doctor` OK (warnings only, optional keys)
+- [x] Playwright MCP config committed (`.kilo/kilo.jsonc`) — activates on Kilo restart/new session
+
+Blocked on owner (cannot be done by the agent): paste real credentials into `.env`; TikTok portal
+Sandbox setup + target account + OAuth approval; Meta System User token generation; Threads/X/TikTok
+token acquisition; demo-video screen recording; production-Secret swap after TikTok review approval.
+
+## Security rules
+
+Tokens only in `.env`/`.secrets` (git-ignored); never in chat, commits, or screenshots.
+System User token = full business access — revoke/regenerate if leaked.
